@@ -252,6 +252,72 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_07_branch_crown', at: [10.25, 1.875] },
   },
+  loom_07_branch_crown: {
+    layerId: 'loom_07_branch_crown', part: 6, name: '第7層：枝渡りの冠', baseMeters: 830, altitudeMeters: 980, biome: 'crown',
+    party: { lead: 'yui', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    // 二手：上＝細い枝（nono が鏡を持つ）、下＝太い枝（リト・ユイ）
+    split: { at: [18.25, 18.125], high: ['nono'], low: ['rito', 'yui'], start: [84, 37.5], join: [39, 50, 42.5] },
+    relayLocks: [{ id: 'relay_crown_01', requiresRole: 'rito', anchorId: 'anc_r1', unlocksGate: 'limb' }],
+    grid: { width: 28, height: 26 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [2, 24], facing: 'east' },
+    fallBack: 13,
+    thin: 1.15,
+    lights: [[70, 75, 23.5, 31, -11], [41.5, 46.5, 42.5, 50, 9], [51.5, 56.5, 72.5, 80, -8]],
+    // 影写しの鏡：かざしていられる秒数と、届く距離
+    lens: { sec: 8, reach: 32 },
+    terrain: {
+      span: [-6, 112],
+      floor: [[-6, 22, 0]],
+      // past は昔の足場（鏡の中だけにある）。now は後から伸びた若い枝（鏡の中には、まだない）
+      ledges: [
+        { x0: 34, x1: 46, y: 1 },
+        { x0: 47.5, x1: 51, y: 3.5, past: 1 }, { x0: 52.5, x1: 56, y: 6, past: 1 }, { x0: 57.5, x1: 61, y: 8.5, past: 1 },
+        { x0: 62.5, x1: 74, y: 11 },
+        { x0: 57.5, x1: 61, y: 13.5, now: 1 }, { x0: 52.5, x1: 56, y: 16, past: 1 }, { x0: 57.5, x1: 61, y: 18.5, now: 1 }, { x0: 62.5, x1: 66, y: 21, past: 1 },
+        { x0: 67.5, x1: 80, y: 23.5 }, { x0: 92, x1: 101, y: 24 },
+        { x0: 44, x1: 55, y: 25 },
+        { x0: 39, x1: 42.5, y: 27.5, past: 1 }, { x0: 34, x1: 37.5, y: 30, past: 1 }, { x0: 29, x1: 32.5, y: 32.5, past: 1 },
+        { x0: 18, x1: 27.5, y: 35 },
+        { x0: 29, x1: 32.5, y: 37.5, now: 1 }, { x0: 34, x1: 37.5, y: 40, now: 1 },
+        { x0: 39, x1: 50, y: 42.5 },
+        { x0: 78, x1: 88, y: 37.5 }, { x0: 56.5, x1: 67, y: 37.5 }, { x0: 51.5, x1: 55, y: 40, gate: 'limb' },
+        { x0: 17, x1: 28.5, y: 60 },
+        { x0: 30, x1: 33.5, y: 62.5, past: 1 }, { x0: 35, x1: 38.5, y: 65, now: 1 }, { x0: 40, x1: 43.5, y: 67.5, past: 1 }, { x0: 45, x1: 48.5, y: 70, now: 1 },
+        { x0: 50, x1: 62, y: 72.5 }, { x0: 61, x1: 78, y: 88 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    // team は、二手に分かれている間に使える組
+    anchors: [
+      { id: 'anc_01', at: [7, 21.75], surface: 'bark', permanent: true },
+      { id: 'anc_e1', at: [21.5, 15.75], surface: 'bark', permanent: true },
+      { id: 'anc_02', at: [15.375, 15.25], surface: 'bark', permanent: true, team: 'low' },
+      { id: 'anc_h1', at: [18.125, 12.375], surface: 'bark', permanent: true, team: 'high' },
+      { id: 'anc_r1', at: [13.25, 11.25], surface: 'bark', permanent: true, team: 'low' },
+      { id: 'anc_t1', at: [15, 2.25], surface: 'bark', permanent: true, land: [62.2, 88] },
+    ],
+    // 影：前に登った誰かの、帰り道。pts は歩いた順（上から下へ）。rope は綱で渡った区間の番号
+    traces: [
+      { id: 'tr_1', pts: [[66, 11], [59.2, 8.5], [54.2, 6], [49.2, 3.5], [43.5, 1]] },
+      { id: 'tr_2', pts: [[71, 23.5], [64.2, 21], [54.2, 16], [64.5, 11]], rope: [1, 2] },
+      { id: 'tr_3', pts: [[24, 35], [30.7, 32.5], [35.7, 30], [40.7, 27.5], [47, 25], [53, 25], [70, 23.5]], rope: [5] },
+      { id: 'tr_4', pts: [[56, 72.5], [41.7, 67.5], [31.7, 62.5], [24, 60]], rope: [0, 1], sit: 1 },
+    ],
+    ropeGates: [{ id: 'gate_07', at: [11.5, 23.75], requiresMeters: 0, mode: 'lens', hint: '切れた綱の前で、鏡をかざす' }],
+    // needs が解けるまで、風は通らない
+    windZones: [
+      { id: 'breath_01', bounds: [7.25, 8.25, 8.5, 14], dir: [0, -1], periodSec: 7, duty: .62, strength: 1, up: true, needs: 'join' },
+      { id: 'gust_01', bounds: [17, 18.5, 12.5, 15], dir: [1, -0.1], periodSec: 6, strength: 0.24 },
+    ],
+    relicsAvailable: ['rainbow_rope', 'echo_piton', 'wind_sail', 'shadow_lens'],
+    relicPickups: [{ id: 'shadow_lens', at: [10.5, 23.75], label: '影写しの鏡' }],
+    records: [
+      { id: 'rec_07', at: [24.25, 18], kind: 'field_note', title: '枝上の杭列', summary: '杭は11本で折り返す。最後の1本だけ、抜いて持ち帰った穴が残る。' },
+      { id: 'rec_07b', at: [14, 5.875], kind: 'folk_tale', title: '帰り道の影', summary: '鏡に映った影は、帰る道だけを教える。行く道は、まだ誰にも映らない。', hidden: 'lens' },
+    ],
+    exit: { toLayer: 'loom_08_frost_canopy', at: [18, 2] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
