@@ -484,7 +484,49 @@ export const CARTRIDGES = {
       { id: 'rec_10b', at: [7.6, 7.5], kind: 'folk_tale', title: '山の眠り', summary: '根と空が同じ呼吸を刻むとき、山は眠る。' },
       { id: 'rec_10', at: [16, 10], kind: 'field_note', title: '四点の同期', summary: '杭、帆、鏡、控え。四点の拍、そろう。破損なし。', hidden: 'sync' },
     ],
-    exit: { toLayer: null, at: [16, 10] },
+    exit: { toLayer: 'loom_11_underside', at: [16, 10] },
+  },
+  // ---- 第二部 ----
+  loom_11_underside: {
+    layerId: 'loom_11_underside', part: 9, name: '第11層：根の裏側', baseMeters: 1350, altitudeMeters: 1450, biome: 'underside',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 25, height: 20 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [1.5, 18], facing: 'east' },
+    fallBack: 17, thin: 1.2, rest: .7,
+    turns: true,                          // 根の裏にも立てる層の印。t のある足場は、厚さ t の根で、裏も歩ける
+    // 結びの輪。宙でくぐると、落ちる向きが入れ替わる
+    rings: [[61.5, 44], [43.5, 68]],
+    // 糸を返す所。返すと全長が cost だけ短くなり、返した色が道になる
+    give: { id: 'red', name: '赤', at: [34, 70], cost: 18 },
+    terrain: {
+      span: [-6, 100],
+      floor: [[-6, 18, 0]],
+      ledges: [
+        { x0: 21.5, x1: 40, y: 1.5, t: 2.4 }, { x0: 8, x1: 30, y: 14, t: 2.4 }, { x0: 44, x1: 62, y: 14.5, t: 2.4 },
+        { x0: 52, x1: 74, y: 29, t: 2.4 }, { x0: 28, x1: 48, y: 42, t: 2.4 }, { x0: 5, x1: 16.3, y: 42.4, t: 2.8 },
+        { x0: 19.1, x1: 23, y: 44.9 }, { x0: 25.8, x1: 30, y: 47.4 }, { x0: 32.8, x1: 56, y: 49.9, t: 2.4 },
+        { x0: 48, x1: 78, y: 64, t: 2.5 }, { x0: 14, x1: 40, y: 70, t: 2.4 },
+        { x0: 40, x1: 79.5, y: 70, thread: 1 }, { x0: 79, x1: 95, y: 70 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    // side は、掛けられる側（1 表、-1 裏）。flip は、登り切ると天井に立つ節
+    anchors: [
+      { id: 'anc_01', at: [9.25, 12], surface: 'fibre', permanent: false, side: 1 },
+      { id: 'anc_02', at: [14.25, 11.4], surface: 'fibre', permanent: false, side: 1, flip: 1 },
+      { id: 'anc_03', at: [5.5, 10.5], surface: 'fibre', permanent: false, side: -1 },
+    ],
+    traces: [],
+    ropeGates: [{ id: 'gate_11', at: [10, 17.6], requiresMeters: 0, mode: 'turn', hint: '根の端から、裏へ回る' }],
+    windZones: [{ id: 'gust_01', side: -1, bounds: [4, 6, 7, 10], dir: [1, 0], periodSec: 6, strength: 0.16 }],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_11', at: [4, 15.1], kind: 'field_note', title: '結び目の列', summary: '表の結び目は二十三。裏にも、同じ数だけある。両側から、歩いた人がいる。' },
+      { id: 'rec_11b', at: [15.5, 10.75], kind: 'folk_tale', title: '落ちる先', summary: '根の裏を歩く者は、空へ落ちる。空は、まだ受け止めてくれない。' },
+    ],
+    exit: { toLayer: null, at: [22.5, 0.5] },
   },
 };
 export const CAST = {
