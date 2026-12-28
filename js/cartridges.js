@@ -78,6 +78,43 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_03_ice_terraces', at: [27.5, 7] },
   },
+  loom_03_ice_terraces: {
+    layerId: 'loom_03_ice_terraces', part: 4, name: '第3層：氷の棚田', altitudeMeters: 400, biome: 'ice_terraces',
+    party: { lead: 'yui', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 30, height: 18 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [2, 14], facing: 'east' },
+    terrain: {
+      span: [-16, 126],
+      floor: [[-16, 11, 0], [11, 18, 1], [18, 29, 2], [43, 46, 2], [46, 49, 4], [49, 52, 6], [52, 61, 8], [61, 73, 20], [73, 77, 22], [77, 80, 24], [80, 84, 26], [98, 105, 26], [105, 126, 40]],
+      // 氷の張った床（足が滑る）
+      slick: [[11, 29], [43, 58], [73, 84], [98, 103]],
+      chasm: -34,
+      backdrop: [
+        [-16, 4, -20, -11, 8], [9, 24, -20, -13, 6], [31, 40, -20, -16, 4], [44, 50, -20, -10, 10], [53, 59, -20, -10, 17],
+        [62, 73, -20, -12, 26], [76, 83, -20, -12, 32], [88, 94, -20, -16, 28], [99, 103, -20, -10, 35], [107, 126, -20, -13, 46],
+        [-16, -9, -20, 0, 8], [120, 126, -20, 0, 47],
+      ],
+    },
+    // ice の支点は holdSec 秒ぶら下がると滑って外れる。hidden は響きの杭で見つかる
+    anchors: [
+      { id: 'anc_01', at: [9, 11], surface: 'ice', permanent: false, holdSec: 8 },
+      { id: 'anc_02', at: [14.9, 8], surface: 'hard_rock', permanent: true, land: [62.6, 20] },
+      { id: 'anc_03', at: [23.2, 5.5], surface: 'ice', permanent: false, holdSec: 1.6 },
+      { id: 'anc_03b', at: [22.5, 4.75], surface: 'hard_rock', permanent: true, hidden: true },
+      { id: 'anc_04', at: [25.9, 3.25], surface: 'hard_rock', permanent: true, hidden: true, land: [106.6, 40] },
+    ],
+    ropeGates: [{ id: 'gate_03', at: [24, 5], requiresMeters: 45, mode: 'ascend_or_swing', hint: '氷の奥で音が返る所を探す' }],
+    windZones: [{ id: 'gust_01', bounds: [10, 22, 4, 14], dir: [0, 0.5], periodSec: 7, strength: 0.4 }],
+    relicsAvailable: ['rainbow_rope', 'echo_piton'],
+    relicPickups: [{ id: 'echo_piton', at: [16.75, 9], label: '響きの杭' }],
+    records: [
+      { id: 'rec_03', at: [16, 9], kind: 'field_note', title: '氷の中の輪', summary: '金具の溝が、虹のロープと同じ編み目になっている。' },
+      { id: 'rec_03b', at: [17.75, 9], kind: 'folk_tale', title: '氷の返事', summary: '氷を打つと、山が返事をする。早く返る所には、道がある。', hidden: true },
+    ],
+    exit: { toLayer: 'loom_04_root_corridor', at: [28, 4] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
