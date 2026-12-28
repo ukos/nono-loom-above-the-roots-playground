@@ -14,7 +14,7 @@ export class World {
     this.anc = Object.fromEntries(this.anchors.map(o => [o.id, o]));
     this.records = c.records.map(o => ({ ...o, ...this.toW(o.at) })); this.exit = this.toW(c.exit.at); this.pickups = c.relicPickups.map(o => ({ ...o, ...this.toW(o.at) }));
     this.winds = c.windZones.map(z => ({ ...z, x0: z.bounds[0] * m, x1: (z.bounds[1] + 1) * m, y1: (r0 - z.bounds[2]) * m + 2, y0: (r0 - z.bounds[3]) * m - 2 }));
-    this.s = 1; if (c.turns) this.sides(); if (c.isles) this.float(); if (c.rivers) this.course();
+    this.s = 1; if (c.turns) this.sides(); if (c.isles) this.float(); if (c.rivers) this.course(); if (c.balance) this.hang14();
     this.who = who || c.party.lead; this.k = CAST[this.who]; this.given = false; this.total = this.full();
     const s = this.toW(c.start.pos);
     this.p = { x: s.x, y: s.y, vx: 0, vy: 0, face: 1, mode: 'ground', grip: 100, breath: 100, lock: false, hx: s.x, hy: s.y + HAND, walk: 0 };
@@ -25,7 +25,9 @@ export class World {
     this.band = Object.fromEntries((c.bands || []).map(b => [b.id, { on: false, done: false, tight: false, fresh: false, k: 0 }])); this.line = null; this.rooted = false; this.rootT = 0;   // band 色の帯ごとの {on: 張れている, done: 一度は継いだ, tight: 縮んだ時に結んだ, k: 張り具合 0〜1}、line 運んでいる綱 {b, e: 結んだ側}
     this.placed = new Set(); this.sync = null;   // placed 台に返した遺物、sync 拍合わせ {n: そろった数, last: 最後に刻んだ拍の番号}
     this.lens = { on: false, k: 0, fog: 0 };   // 影写しの鏡：k は映り具合 0〜1、fog は曇り 0〜100
+    this.crew = [...c.party.available]; this.mates = [];   // crew いま一緒に動いている人、mates 別の場所で待っている組 {ids, p, safe, near}
     this.split = 0; this.team = null; this.other = null;   // 0 いっしょ／1 二手に分かれている／2 合流した。other は、もう一方の組 {who, p, safe}
+    if (this.sets) this.settle();
   }
   // ---- 浮き島（第12層） ----
   // 軽い島は、綱をたぐると寄ってくる。自分が軽い島に乗っていて相手が動かないなら、乗っている島のほうが動く。どちらも軽ければ、両方が半分ずつ寄る。
@@ -35,6 +37,39 @@ export class World {
     this.isles = c.isles.map(o => { const [x, y] = o.home, q = { ...o, x, y, vx: 0, vy: 0, stuck: 0, away: 0 }; q.led = { x0: x - q.w / 2, x1: x + q.w / 2, y, t: q.t, isle: q }; c.terrain.ledges.push(q.led); q.anchor = { id: o.id, x, y: y + 2, surface: 'fibre', permanent: false, isle: q }; this.anchors.push(q.anchor); this.anc[o.id] = q.anchor; return q; });
     this.solids = [...c.terrain.floor.map(f => ({ x0: f[0], x1: f[1], y: f[2], t: 60 })), ...this.c.terrain.ledges.filter(l => !l.isle)];
   }
+  // ---- 釣り合いの島（第14層） ----
+  // 組になった島は、一本の綱で吊られている。重い島は下がり、軽い島は上がる。重さは リト3・ユイ2・nono1。どれか一つを綱で結んで留めると、組ごと止まる
+  hang14() {
+    const c = this.c = { ...this.c, terrain: { ...this.c.terrain, ledges: [...this.c.terrain.ledges] } };
+    this.sets = c.balance.map(o => { const S = { ...o, off: 0 }; S.isles = o.isles.map((i, k) => { const [x, y] = i.home, q = { stone: 0, w: 5, t: 1.8, ...i, x, y, S, o: 0, vx: 0, vy: 0, load: 0, away: 0 }; q.led = { x0: x - q.w / 2, x1: x + q.w / 2, y, t: q.t, isle: q }; c.terrain.ledges.push(q.led); q.anchor = { id: q.id, x: x + (q.post || 0), y: y + 2, surface: 'fibre', permanent: false, isle: q, landAt: { x: x + (q.post || 0) * .6, y } }; this.anchors.push(q.anchor); this.anc[q.id] = q.anchor; return q; }); return S; });
+    this.isles = this.sets.flatMap(S => S.isles); this.friends = c.party.available.map(id => { const a = { id: 'mate_' + id, x: 0, y: -999, surface: 'fibre', permanent: false, mate: id, off: 1, landAt: { x: 0, y: 0 } }; this.anchors.push(a); this.anc[a.id] = a; return a; });
+  }
+  heft(ids) { return ids.reduce((n, id) => n + CAST[id].heft, 0); }
+  /** その組（人）の重さが、いま、どの島にかかっているか。跳んでいる間は、離れた島に残す */
+  bears(p, tether) { if (p.mode === 'ground') p.on = this.aboard(p); else if (p.mode === 'swing' && tether) { const a = tether.anchor, m = a.mate && this.mates.find(m => m.ids[0] === a.mate); p.on = a.isle || (m && m.p.on) || null; } else if (p.mode === 'fall') p.on = null; return p.on || null; }
+  /** 重さから決まる、組の島それぞれの高さ */
+  want(S) { const W = S.isles.map(q => q.load + q.stone), all = [...W, ...(S.counter !== undefined ? [S.counter] : [])], m = all.reduce((a, b) => a + b, 0) / all.length, o = W.map(w => clamp(-S.k * (w - m), S.lo, S.hi)); if (S.isles.length === 2) o[1] = -o[0]; return o; }
+  /** 結んで留められている組か */
+  stuck(S) { return S.isles.some(q => this.moored(q)); }
+  settle() { for (const S of this.sets || []) { const o = this.want(S); S.isles.forEach((q, i) => { this.shove(q, 0, q.home[1] + o[i] - q.y, 1); q.o = o[i]; }); } this.befriend(); }
+  /** 待っている仲間は、支点になる。足場の端の近くに立っている時だけ */
+  befriend() {
+    for (const a of this.friends) { const m = this.mates.find(m => m.ids[0] === a.mate); a.off = 1; if (!m || m.p.mode !== 'ground') continue; const l = this.c.terrain.ledges.find(l => l.y === m.p.y && m.p.x > l.x0 - HALF && m.p.x < l.x1 + HALF); if (!l) continue; const L = m.p.x - l.x0, R = l.x1 - m.p.x; if (Math.min(L, R) > 3) continue; const d = L < R ? -1 : 1, e = d < 0 ? l.x0 : l.x1; a.off = 0; a.x = e + d * .7; a.y = m.p.y + 2; a.landAt.x = e - d * .9; a.landAt.y = m.p.y; }
+  }
+  sway(dt, up) {
+    const p = this.p, t = this.tether, on = this.aboard(), was = this.ridden; this.hauling = 0; if (p.mode === 'ground') this.ridden = on;
+    if (on && t?.anchor.isle === on) { this.tether = null; this.emit('board', { q: on }); } else if (on && on !== was && p.mode === 'ground') this.emit('step', { q: on });
+    if (up && t && p.mode === 'ground' && !this.hangs(t.anchor) && t.anchor.isle && !this.tugged) this.emit('heavy14'); this.tugged = up && !!t;
+    if (this.given) { for (const q of this.isles) { const [gx, gy] = q.gold, dx = gx - q.x, dy = gy - q.y, d = Math.hypot(dx, dy); if (this.givenT > .8 && d > 0) this.shove(q, ...(d < .02 ? [dx, dy] : [dx, dy].map(v => v / d * Math.min(d, (2 + d * .5) * dt))), 1); q.vx = q.vy = 0; q.away = d; } this.befriend(); return; }
+    for (const q of this.isles) q.load = 0; const g = this.bears(p, t); if (g) g.load += this.heft(this.crew); for (const m of this.mates) { const q = this.bears(m.p); if (q) q.load += this.heft(m.ids); }
+    for (const S of this.sets) { const o = this.want(S), hold = this.stuck(S); let run = 0; S.isles.forEach((q, i) => { const to = hold ? 0 : clamp((o[i] - q.o) * 1.6, -2.4, 2.4); q.vy += (to - q.vy) * Math.min(1, dt * 4); let dy = q.vy * dt; if (Math.abs(dy) > Math.abs(o[i] - q.o) && !hold) dy = o[i] - q.o; if (hold) { dy = 0; q.vy = 0; } q.o += dy; const y0 = q.y, ride = this.mates.filter(m => m.p.on === q && m.p.mode === 'ground'); this.shove(q, 0, q.home[1] + q.o - q.y, 1); for (const m of ride) { m.p.y = q.y; m.p.hy = q.y + HAND; } run = Math.max(run, Math.abs(q.y - y0) / dt); q.anchor.landAt.y = q.y; }); if (run > .6 && !S.run) this.emit('tilt', { S }); S.run = run > .12 ? run : 0; }
+    this.befriend(); if (p.mode === 'ground' && this.tether) this.tether.len = Math.max(1, dist(this.hand, this.tether.anchor));
+  }
+  /** いまの人を、ここに残せるか */
+  canWait() { return !!this.sets && !this.given && this.crew.length > 1 && this.p.mode === 'ground' && !this.tether && !this.cast && !this.act && !this.done && (!!this.aboard() || this.surf(this.p.x, this.p.y) === this.p.y); }
+  stayHere() { if (!this.canWait()) return; const p = this.p, id = this.who; this.mates.push({ ids: [id], p: { ...p, vx: 0, vy: 0 }, safe: { ...this.safe }, near: true }); this.crew = this.crew.filter(i => i !== id); this.p = { ...p, vx: 0 }; this.who = this.crew[0]; this.k = CAST[this.who]; this.total = this.full(); this.act = { k: 'look', t: .3 }; this.emit('wait', { id }); }
+  /** 離れてから戻ってきた仲間と、また一緒になる */
+  gather() { const p = this.p; if (!this.mates.length || p.mode !== 'ground' || this.act) return; for (const m of [...this.mates]) { const d = Math.hypot(m.p.x - p.x, m.p.y - p.y); if (m.near && d > 2.6) m.near = false; if (!m.near && Math.abs(m.p.x - p.x) < 1.5 && Math.abs(m.p.y - p.y) < .4) { this.mates = this.mates.filter(n => n !== m); this.crew = [...this.crew, ...m.ids]; this.emit('join14', { all: !this.mates.length }); } } }
   // ---- 雲の川（第13層） ----
   // 川は、決まった道筋（path）を流れ続け、端まで行くと雲に沈んで、はじめへ戻る。島は道筋の上だけを動く（u は、はじめからの距離）。
   // 綱を掛けた島は、綱が張るまで流れて、張った所で止まる。止まった島の後ろに、次の島がつかえて並ぶ
@@ -53,7 +88,7 @@ export class World {
   /** 雲から出ている度合い 0〜1。端では雲に沈んでいる */
   shownIsle(q) { return clamp(Math.min(q.u, q.r.L - q.u) / 4, 0, 1); }
   /** その支点には、ぶら下がって登るのか（そうでなければ、島をたぐる） */
-  hangs(a) { return !a.isle || (!!this.rivers && a.y > this.p.y + 3); }
+  hangs(a) { return !a.tie && (!a.isle || (!!(this.rivers || this.sets) && a.y > this.p.y + 3)); }
   /** その島をつないでいる綱：反対の端と、長さ */
   bonds(q) {
     const B = [], t = this.tether, p = this.p; for (const r of this.left) if (r.moor) { const e = () => { const m = this.moorAt(r); return { x: m.x, y: m.y + HAND }; }; if (r.anchor.isle === q) B.push([() => q.anchor, e, r]); else if (r.moor.isle === q) B.push([e, () => r.anchor, r]); }
@@ -84,7 +119,7 @@ export class World {
   /** 結んで残した綱で、留まっているか */
   moored(q) { return this.left.some(r => r.moor && (r.anchor.isle === q || r.moor.isle === q)); }
   /** 手の綱をたぐった時に動く島。heavy なら自分が寄る（ふつうの登り） */
-  movers() { const t = this.tether, on = this.aboard(); if (!t || !this.isles || this.p.mode !== 'ground') return []; return [t.anchor.isle, on].filter(q => q && (this.rivers || !this.given) && !this.moored(q)); }
+  movers() { const t = this.tether, on = this.aboard(); if (!t || !this.isles || this.p.mode !== 'ground') return []; return [t.anchor.isle, on].filter(q => q && (this.rivers || !this.given) && !(this.sets ? this.stuck(q.S) : this.moored(q))); }
   /** その場所に、島が収まるか。留めた島の真下へは、もぐり込まない */
   fits(q, x, y) { const g = .25, a = x - q.w / 2 - g, b = x + q.w / 2 + g, hit = (x0, x1, top, bot) => b > x0 && a < x1 && y - q.t < top && y > bot; return !this.solids.some(l => hit(l.x0, l.x1, l.y, l.y - (l.t || 1.2))) && !this.isles.some(o => o !== q && hit(o.x - o.w / 2, o.x + o.w / 2, o.y, o.y - (this.moored(o) && Math.abs(o.x - q.x) >= (o.w + q.w) / 2 ? 17 : o.t))); }
   /** 島をずらす。当たれば、面に沿って滑る。乗っている人も運ぶ */
@@ -93,7 +128,7 @@ export class World {
     const mx = x - q.x, my = y - q.y; q.x = x; q.y = y; Object.assign(q.led, { x0: x - q.w / 2, x1: x + q.w / 2, y }); q.anchor.x = x; q.anchor.y = y + 2; if (on) { p.x += mx; p.y = y; p.hx = p.x; p.hy = p.y + HAND; } return Math.hypot(mx, my);
   }
   drift(dt, up) {
-    if (!this.isles) return; if (this.rivers) return this.flow(dt, up); const p = this.p, t = this.tether, on = this.aboard(), M = up ? this.movers() : []; this.hauling = 0; const wasOn = this.ridden; if (p.mode === 'ground') this.ridden = on;
+    if (!this.isles) return; if (this.rivers) return this.flow(dt, up); if (this.sets) return this.sway(dt, up); const p = this.p, t = this.tether, on = this.aboard(), M = up ? this.movers() : []; this.hauling = 0; const wasOn = this.ridden; if (p.mode === 'ground') this.ridden = on;
     if (!on && wasOn && p.mode === 'ground' && t && !t.anchor.isle) this.tether = null;   // 島ごと昇って岸へ移ったら、綱は手に戻る
     if (on && t?.anchor.isle === on) { this.tether = null; this.emit('board', { q: on }); } else if (on && on !== wasOn) this.emit('step', { q: on });
     for (const q of this.isles) {
@@ -142,7 +177,9 @@ export class World {
     if (p.keep && ix !== p.keep) p.keep = 0; return p.keep ? -ix : ix;   // 倒したままなら、勢いの向きへ進み続ける
   }
   /** 糸を返せる場所か */
-  nearGive() { const g = this.c.give, p = this.p; return !!g && !this.given && this.s > 0 && p.mode === 'ground' && Math.abs(p.x - g.at[0]) < 1.8 && Math.abs(p.y - g.at[1]) < .6; }
+  /** 糸を返すには、3人そろっていること */
+  get apart() { return !!this.sets && this.mates.length > 0; }
+  nearGive() { const g = this.c.give, p = this.p; return !!g && !this.given && !this.apart && this.s > 0 && p.mode === 'ground' && Math.abs(p.x - g.at[0]) < 1.8 && Math.abs(p.y - g.at[1]) < .6; }
   giveThread() { if (!this.nearGive()) return; const p = this.p; this.letGoFree(); this.left = []; this.given = true; this.givenT = 0; this.total = this.full(); this.act = { k: 'look', t: 1.2 }; p.vx = 0; this.emit('give', { g: this.c.give }); }
   emit(k, o = {}) { this.ev.push({ k, ...o }); }
   floorAt(x) { const i = Math.floor(x - this.x0); return i < 0 || i >= this.cells.length ? 99 : this.cells[i] ?? -Infinity; }
@@ -244,9 +281,9 @@ export class World {
   shut(a) { return !!a.needs && !this.open.has(a.needs) && !this.c.relayLocks.some(r => r.anchorId === a.id && r.requiresRole === this.who); }
   canSplit() { const q = this.c.split; if (!q || this.split || this.p.mode !== 'ground' || this.tether) return false; const f = this.toW(q.at); return Math.abs(this.p.x - f.x) < 2 && Math.abs(this.p.y - f.y) < 1; }
   /** 顔を押したとき、もう一方の組の人か */
-  isFar(id) { return this.split === 1 && !this.c.split[this.team].includes(id); }
+  isFar(id) { if (this.sets) return this.mates.some(m => m.ids.includes(id)); return this.split === 1 && !this.c.split[this.team].includes(id); }
   /** 操作を、もう一方の組へ移す */
-  hop(id) { const o = this.other; this.other = { who: this.who, p: this.p, safe: this.safe }; this.p = o.p; this.safe = o.safe; this.team = this.team === 'high' ? 'low' : 'high'; this.who = id; this.sel = null; }
+  hop(id) { if (this.sets) { const m = this.mates.find(m => m.ids.includes(id)); this.mates = this.mates.filter(n => n !== m); this.mates.push({ ids: [this.who, ...this.crew.filter(i => i !== this.who)], p: this.p, safe: this.safe, near: Math.hypot(m.p.x - this.p.x, m.p.y - this.p.y) < 2.6 }); this.p = m.p; this.safe = m.safe; this.crew = m.ids; this.who = id; this.sel = null; return; } const o = this.other; this.other = { who: this.who, p: this.p, safe: this.safe }; this.p = o.p; this.safe = o.safe; this.team = this.team === 'high' ? 'low' : 'high'; this.who = id; this.sel = null; }
   merge() { const q = this.c.split; if (this.split !== 1 || this.p.mode !== 'ground') return; const [a, b, y] = q.join, on = p => p.mode === 'ground' && p.x > a && p.x < b && Math.abs(p.y - y) < .5; if (on(this.p) && on(this.other.p)) { this.split = 2; this.team = null; this.other = null; this.open.add('join'); this.emit('join'); } }
   slickAt(x) { if (this.c.terrain.ledges?.some(l => l.slick && l.y === this.p.y && x > l.x0 - HALF && x < l.x1 + HALF)) return true; return !!this.c.terrain.slick?.some(s => x >= s[0] && x < s[1]); }
   /** 響きの杭で見つけるまで、隠れているか */
@@ -272,7 +309,7 @@ export class World {
   /** 綱を掛けられる支点の一覧 */
   targets() {
     const h = this.hand, p = this.p; if (this.cast || p.mode === 'bridge' || this.done) return [];
-    const on = this.isles && this.aboard(); return this.anchors.filter(a => !(a.isle && (this.rivers ? a.isle === on || this.shownIsle(a.isle) < 1 || (this.moored(a.isle) && a.y < p.y + 3) || (p.mode !== 'ground' && a.y < h.y - .5) : p.mode !== 'ground' || a.isle === on || this.given || this.moored(a.isle))) && !(a.below && a.y - p.y < a.below) && (!a.side || a.side === this.s) && !this.isHidden(a) && !this.shut(a) && !(a.team && (this.split !== 1 || a.team !== this.team)) && a.id !== this.tether?.anchor.id && (a.isle || a.y > h.y - .5)).map(a => {
+    const on = this.isles && this.aboard(); return this.anchors.filter(a => !(a.mate && (a.off || a.y < p.y + 3.4)) && !(a.isle && (this.sets ? a.isle === on || this.given || (a.y < p.y + 3.4 && (p.mode !== 'ground' || this.stuck(a.isle.S))) : this.rivers ? a.isle === on || this.shownIsle(a.isle) < 1 || (this.moored(a.isle) && a.y < p.y + 3) || (p.mode !== 'ground' && a.y < h.y - .5) : p.mode !== 'ground' || a.isle === on || this.given || this.moored(a.isle))) && !(a.below && a.y - p.y < a.below) && (!a.side || a.side === this.s) && !this.isHidden(a) && !this.shut(a) && !(a.team && (this.split !== 1 || a.team !== this.team)) && a.id !== this.tether?.anchor.id && !(a.tie && (p.mode !== 'ground' || !on || this.stuck(on.S))) && (a.isle || a.y > h.y - .5)).map(a => {
       const d = dist(h, a), old = this.left.find(r => r.anchor === a)?.len || 0, have = this.inHand + old + (this.tether && p.mode !== 'swing' ? this.tether.len : 0);
       const wet = this.wet(a), q = this.line, grow = q ? Math.max(0, dist({ x: q.b[q.e][0], y: q.b[q.e][1] + 1.6 }, { x: 2 * a.x - h.x, y: h.y }) - this.lineLen) : 0, all = d + (a.land ? 0 : grow);   // 端を運んでいる間は、向こう岸まで延びるぶんも要る
       return { a, d, wet, ok: d <= REACH && all <= have && !wet, short: d <= REACH ? Math.max(0, all - have) : 0, vis: d <= REACH && !this.blocked(h, a) };
@@ -310,7 +347,7 @@ export class World {
       if (p.mode !== 'swing') this.letGo();   // ぶら下がっている間は、新しい支点に届くまで元の綱を握っている
       this.cast = { a: t.a, t: 0, dur: (.16 + t.d * .016) / this.k.castStability, from: this.hand }; if (p.mode === 'ground') p.face = Math.sign(t.a.x - p.x) || p.face; this.emit('cast');
     } else if (k === 'turn') this.round(); else if (k === 'place') this.c.give ? this.giveThread() : this.giveBack(); else if (k === 'beat') this.beat();
-    else if (k === 'moor' || (k === 'bridge' && this.isles)) this.moor();
+    else if (k === 'wait' || (k === 'split' && this.sets)) this.stayHere(); else if (k === 'moor' || (k === 'bridge' && this.isles)) this.moor();
     else if (k === 'tie' || (k === 'bridge' && this.c.bands)) { this.tie();
     } else if (k === 'bridge') {
       const n = this.nearBridge();
@@ -363,13 +400,13 @@ export class World {
       p.walk += Math.abs(p.vx) * dt;
       if (this.tether) {
         const d = dist(this.hand, this.tether.anchor);
-        if (iy > 0 && (this.rivers ? this.hangs(this.tether.anchor) : !this.movers().length && !this.tether.anchor.isle) && this.tether.anchor.y > p.y + 3) { p.hold = 0; this.startSwing(); p.vx = p.vy = 0; return; }
+        if (iy > 0 && (this.rivers || this.sets ? this.hangs(this.tether.anchor) : !this.movers().length && !this.tether.anchor.isle) && this.tether.anchor.y > p.y + 3) { p.hold = 0; this.startSwing(); p.vx = p.vy = 0; return; }
         if (d > REACH + (this.rivers ? 2 : 0) || d - this.tether.len > this.inHand || this.blocked(this.hand, this.tether.anchor)) { this.letGo(); this.emit('letgo'); } else this.tether.len = Math.max(1, d, this.rivers ? this.tether.len : 0);
       } else if (iy > 0 && this.nearBridge() !== null) { this.press('bridge'); return; }
       const g = this.surf(p.x, p.y); if (this.isles && g !== p.y && Math.abs(g - p.y) < .3) p.y = g;   // 動く島との、わずかな段は歩いて越える
       if (g < p.y - .05) { p.mode = 'air'; p.vy = 0; if (this.tether && this.hangs(this.tether.anchor)) { const vx = p.vx; this.startSwing(); p.vx = vx; } return; }
       if (this.surf(p.x - 1.1, p.y) === p.y && this.surf(p.x + 1.1, p.y) === p.y && !this.c.terrain.ledges?.some(l => (l.ring || l.past || l.now || l.frail || l.hold || l.band || l.isle) && l.y === p.y && p.x > l.x0 - HALF && p.x < l.x1 + HALF)) this.safe = { x: p.x, y: p.y, s: this.s };
-      if (this.split === 1) this.merge();
+      if (this.split === 1) this.merge(); if (this.sets) this.gather();
       if (!this.locked.length && !this.c.stands && (!this.c.give || (this.given && this.s > 0)) && this.split !== 1 && Math.abs(p.x - this.exit.x) < 1.2 && Math.abs(p.y - this.exit.y) < .5) { this.done = true; p.vx = 0; this.emit('clear'); }
     } else if (p.mode === 'air') {
       const w = this.windAt(p.x, p.y + 1); p.vx += (ix * 5.2 * this.k.moveSpeed - p.vx) * Math.min(1, dt * (ix ? 4 : .8)); if (ix) p.face = ix;
@@ -427,6 +464,6 @@ export class World {
     if (p.bt <= .03 || p.bt >= .99) { const e = p.bt >= .5; const l = e ? b.b.landAt : { x: b.a.x + 1.4, y: this.floorAt(b.a.x + 1.4) }; p.x = l.x; p.y = l.y; p.vx = p.vy = 0; p.mode = 'ground'; this.act = { k: 'mantle', t: .35 }; this.emit('mantle'); return; }
     const q = this.bridgePoint(p.bt); p.hx = q.x; p.hy = q.y; p.x = q.x; p.y = Math.max(q.y - HANG, this.floorSpan(q.x));
   }
-  save() { const p = this.p; return { v: 1, id: this.c.layerId, x: this.safe.x, y: this.safe.y, who: this.who, found: this.found, t: this.t, falls: this.falls, done: this.done, open: [...this.open], relics: [...this.relics], shown: [...this.shown], split: this.split, team: this.team, other: this.other && { who: this.other.who, x: this.other.safe.x, y: this.other.safe.y }, left: [...this.left, ...(this.tether ? [this.tether] : [])].filter(r => r.moor || !r.anchor.isle).map(r => r.moor ? [r.anchor.id, r.len, [r.moor.x, r.moor.y, r.moor.isle?.id || 0, r.moor.dx]] : [r.anchor.id, r.len]), isles: this.isles?.map(q => this.rivers ? q.u : [q.x, q.y]), bridge: !!this.bridge, band: Object.fromEntries(Object.entries(this.band).map(([k, s]) => [k, [+s.on, +s.done]])), line: this.line && [this.line.b.id, this.line.e], rooted: this.rooted, side: this.safe.s || 1, given: this.given, placed: [...this.placed], sync: this.sync?.n }; }
-  load(s) { if (this.F && s.side === -1) this.frame(-1); if (this.c.give) { this.given = !!s.given; this.givenT = 9; this.total = this.full(); } this.isles?.forEach((q, i) => { if (this.rivers) { if (s.isles) { q.u = s.isles[i]; const [x, y] = this.along(q.r, q.u); q.x = x; q.y = y; this.slide(q, q.u); } return; } const [x, y] = this.given ? q.gold : s.isles?.[i] || q.home; this.shove(q, x - q.x, y - q.y, 1); }); Object.assign(this.p, { x: s.x, y: s.y }); this.safe = { x: s.x, y: s.y, s: this.s }; this.found = s.found || []; this.t = s.t || 0; this.falls = s.falls || 0; this.open = new Set(s.open || []); this.relics = new Set(s.relics || []); this.shown = new Set(s.shown || []); this.split = s.split || 0; this.team = s.team || null; this.other = s.other ? { who: s.other.who, p: { ...this.p, x: s.other.x, y: s.other.y, hx: s.other.x, hy: s.other.y + HAND }, safe: { x: s.other.x, y: s.other.y } } : null; this.left = (s.left || []).filter(r => this.anc[r[0]]).map(([i, len, m]) => m ? { anchor: this.anc[i], len, moor: { x: m[0], y: m[1], isle: this.isles?.find(q => q.id === m[2]) || null, dx: m[3] } } : { anchor: this.anc[i], len }); for (const k in this.band) { const q = s.band?.[k]; if (q) Object.assign(this.band[k], { on: !!q[0], done: !!q[1], k: q[0] || s.rooted ? 1 : 0 }); } this.placed = new Set(s.placed || []); if (s.sync !== undefined && this.c.stands) this.sync = { n: s.sync, last: -1 }; this.rooted = !!s.rooted; if (this.rooted) this.rootT = 1.1; if (s.line && this.c.bands) { const b = this.c.bands.find(b => b.id === s.line[0]); this.line = b ? { b, e: s.line[1] } : null; } if (s.bridge) { const a = this.anchors.find(a => a.bridgeTo), b = this.anc[a.bridgeTo]; this.bridge = { a, b, len: dist(a, b) + .6, born: -9 }; } if (this.rivers) this.tail(); return this; }
+  save() { const p = this.p; return { v: 1, id: this.c.layerId, x: this.safe.x, y: this.safe.y, who: this.who, found: this.found, t: this.t, falls: this.falls, done: this.done, open: [...this.open], relics: [...this.relics], shown: [...this.shown], split: this.split, team: this.team, other: this.other && { who: this.other.who, x: this.other.safe.x, y: this.other.safe.y }, left: [...this.left, ...(this.tether ? [this.tether] : [])].filter(r => r.moor || !r.anchor.isle).map(r => r.moor ? [r.anchor.id, r.len, [r.moor.x, r.moor.y, r.moor.isle?.id || 0, r.moor.dx]] : [r.anchor.id, r.len]), crew: this.sets && this.crew, mates: this.sets && this.mates.map(m => [m.ids, m.p.x, m.p.y, m.safe.x, m.safe.y]), isles: this.isles?.map(q => this.rivers ? q.u : [q.x, q.y]), bridge: !!this.bridge, band: Object.fromEntries(Object.entries(this.band).map(([k, s]) => [k, [+s.on, +s.done]])), line: this.line && [this.line.b.id, this.line.e], rooted: this.rooted, side: this.safe.s || 1, given: this.given, placed: [...this.placed], sync: this.sync?.n }; }
+  load(s) { if (this.F && s.side === -1) this.frame(-1); if (this.c.give) { this.given = !!s.given; this.givenT = 9; this.total = this.full(); } this.isles?.forEach((q, i) => { if (this.rivers) { if (s.isles) { q.u = s.isles[i]; const [x, y] = this.along(q.r, q.u); q.x = x; q.y = y; this.slide(q, q.u); } return; } const [x, y] = this.given ? q.gold : s.isles?.[i] || q.home; this.shove(q, x - q.x, y - q.y, 1); }); Object.assign(this.p, { x: s.x, y: s.y }); this.safe = { x: s.x, y: s.y, s: this.s }; this.found = s.found || []; this.t = s.t || 0; this.falls = s.falls || 0; this.open = new Set(s.open || []); this.relics = new Set(s.relics || []); this.shown = new Set(s.shown || []); this.split = s.split || 0; this.team = s.team || null; this.other = s.other ? { who: s.other.who, p: { ...this.p, x: s.other.x, y: s.other.y, hx: s.other.x, hy: s.other.y + HAND }, safe: { x: s.other.x, y: s.other.y } } : null; this.left = (s.left || []).filter(r => this.anc[r[0]]).map(([i, len, m]) => m ? { anchor: this.anc[i], len, moor: { x: m[0], y: m[1], isle: this.isles?.find(q => q.id === m[2]) || null, dx: m[3] } } : { anchor: this.anc[i], len }); for (const k in this.band) { const q = s.band?.[k]; if (q) Object.assign(this.band[k], { on: !!q[0], done: !!q[1], k: q[0] || s.rooted ? 1 : 0 }); } this.placed = new Set(s.placed || []); if (s.sync !== undefined && this.c.stands) this.sync = { n: s.sync, last: -1 }; this.rooted = !!s.rooted; if (this.rooted) this.rootT = 1.1; if (s.line && this.c.bands) { const b = this.c.bands.find(b => b.id === s.line[0]); this.line = b ? { b, e: s.line[1] } : null; } if (s.bridge) { const a = this.anchors.find(a => a.bridgeTo), b = this.anc[a.bridgeTo]; this.bridge = { a, b, len: dist(a, b) + .6, born: -9 }; } if (this.rivers) this.tail(); if (this.sets) { if (s.crew) { this.crew = s.crew; this.mates = s.mates.map(([ids, x, y, sx, sy]) => ({ ids, p: { ...this.p, x, y, hx: x, hy: y + HAND, vx: 0, vy: 0, mode: 'ground', on: null }, safe: { x: sx, y: sy, s: 1 }, near: false })); } for (const q of this.isles) q.o = q.y - q.home[1]; for (const m of this.mates) { const q = this.isles.find(q => Math.abs(m.p.x - q.x) < q.w / 2 + HALF && Math.abs(q.y - m.p.y) < .4); if (q) m.p.y = q.y; } this.befriend(); } return this; }
 }

@@ -614,13 +614,51 @@ export const CARTRIDGES = {
       { id: 'rec_13c', at: [24.5, 9], kind: 'field_note', title: '結び目の跡がある岩', summary: '岩の角が、綱で擦れて丸くなっている。跡は、いくつも重なっている。ひとりが通った数ではない。' },
       { id: 'rec_13d', at: [7.4, 7], kind: 'folk_tale', title: '川の言い伝え', summary: '空の川に、源は無い。織る手が筬を打つたび、押された雲が流れる。手が止まれば、川も止まる。' },
     ],
-    exit: { toLayer: null, at: [6.75, 2.5] },
+    exit: { toLayer: 'loom_14_calm_garden', at: [6.75, 2.5] },
+  },
+  loom_14_calm_garden: {
+    layerId: 'loom_14_calm_garden', part: 9, name: '第14層：凪の庭', baseMeters: 1700, altitudeMeters: 1800, biome: 'calm',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 38, height: 22 }, metersPerCell: 4,
+    ropeInHand: 66,
+    start: { pos: [1, 18], facing: 'east' },
+    fallBack: 17, thin: 1.2, rest: .7,
+    // 釣り合いの組。k は重さ1の差で動く高さ、lo〜hi は動ける幅、counter は人の乗れない重り、stone は島に積まれた石、gold は青を返した後の並び、post は杭の位置
+    balance: [
+      { id: 's1', k: 5, lo: 0, hi: 5, isles: [{ id: 'a1', home: [21.9, 0], post: -1.2, gold: [59.4, 39.4] }, { id: 'a2', home: [28.1, 0], post: -1.2, gold: [67, 36.9] }] },
+      { id: 's2', k: 5, lo: -2.5, hi: 5, counter: 2, isles: [{ id: 'b1', home: [49.4, 10], gold: [74.6, 34.4] }] },
+      { id: 's3', k: 5, lo: 0, hi: 5, isles: [{ id: 'c1', home: [64, 14], gold: [82.4, 31.9] }, { id: 'c2', home: [84, 14], w: 16, stone: 3, post: 6.6, gold: [94.6, 29.4] }] },
+      { id: 's4', k: 2.8, lo: -5.6, hi: 5.6, isles: [{ id: 'd1', home: [112, 14], gold: [108.2, 26.9] }, { id: 'd2', home: [118.2, 14], gold: [116, 24.4] }, { id: 'd3', home: [124.4, 14], gold: [123.8, 21.9] }] },
+    ],
+    give: { id: 'blue', name: '青', at: [135, 19.5], cost: 18 },
+    terrain: {
+      span: [-16, 156],
+      floor: [[-16, 18, 0]],
+      ledges: [
+        { x0: 27.4, x1: 45.6, y: 7.5, t: 3 }, { x0: 53.2, x1: 60, y: 14, t: 8 }, { x0: 68, x1: 74.4, y: 14, t: 9 }, { x0: 93.6, x1: 108, y: 14, t: 11 },
+        { x0: 128.4, x1: 146, y: 19.5, t: 9 }, { x0: 37, x1: 55.4, y: 41.5, t: 6 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    // tie：島の上から結ぶためだけの杭
+    anchors: [{ id: 'peg_14', at: [32, 12.6], surface: 'fibre', permanent: false, tie: 1 }], traces: [],
+    ropeGates: [{ id: 'gate_14', at: [6, 18], requiresMeters: 0, mode: 'weight', hint: '3人の重さで、島の高さを合わせる' }],
+    windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_14a', at: [2.6, 18], kind: 'field_note', title: '庭の手入れ帳', summary: '「風ノ日ハ、島ガ勝手ニ動ク。凪ノ日ダケ、重サヲ量レル。」……日付の欄に、凪の日はひとつも無い。' },
+      { id: 'rec_14b', at: [9.5, 16.125], kind: 'field_note', title: '三つの足跡', summary: '石の上に、大きさの違う足跡が三つ。横に、三本・二本・一本の線が刻んである。' },
+      { id: 'rec_14c', at: [25.4, 14.5], kind: 'field_note', title: '帆の形をした影', summary: '壁に、帆の形の白い跡。長いあいだ、ここに何かが掛けてあった。私たちが返した帆と、同じ大きさ。' },
+      { id: 'rec_14d', at: [35.4, 13.125], kind: 'folk_tale', title: '庭の言い伝え', summary: '織り手は、風を借りて織る。帆が戻れば、手を休める。手が休めば、庭は凪ぐ。' },
+    ],
+    exit: { toLayer: null, at: [10.5, 7.625] },
   },
 };
 export const CAST = {
-  rito: { name: 'リト', weight: 1.0, moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
-  yui: { name: 'ユイ', weight: 0.92, moveSpeed: 1.08, windResist: 0.95, castStability: 1.0, ropeBonusMeters: 2 },
-  nono: { name: 'nono', weight: 0.8, moveSpeed: 1.12, windResist: 1.6, castStability: 0.9, ropeBonusMeters: 0 },
+  rito: { name: 'リト', heft: 3, weight: 1.0, moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
+  yui: { name: 'ユイ', heft: 2, weight: 0.92, moveSpeed: 1.08, windResist: 0.95, castStability: 1.0, ropeBonusMeters: 2 },
+  nono: { name: 'nono', heft: 1, weight: 0.8, moveSpeed: 1.12, windResist: 1.6, castStability: 0.9, ropeBonusMeters: 0 },
 };
 /** 旧形式（protagonist だけ）も受け取れるようにそろえる */
 export function normalize(c) {
