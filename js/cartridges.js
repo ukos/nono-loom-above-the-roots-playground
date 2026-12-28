@@ -652,7 +652,50 @@ export const CARTRIDGES = {
       { id: 'rec_14c', at: [25.4, 14.5], kind: 'field_note', title: '帆の形をした影', summary: '壁に、帆の形の白い跡。長いあいだ、ここに何かが掛けてあった。私たちが返した帆と、同じ大きさ。' },
       { id: 'rec_14d', at: [35.4, 13.125], kind: 'folk_tale', title: '庭の言い伝え', summary: '織り手は、風を借りて織る。帆が戻れば、手を休める。手が休めば、庭は凪ぐ。' },
     ],
-    exit: { toLayer: null, at: [10.5, 7.625] },
+    exit: { toLayer: 'loom_15_sky_loom', at: [10.5, 7.625] },
+  },
+  loom_15_sky_loom: {
+    layerId: 'loom_15_sky_loom', part: 9, name: '第15層：空の織り場', baseMeters: 1800, altitudeMeters: 1900, biome: 'loom',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 30, height: 22 }, metersPerCell: 4,
+    ropeInHand: 48,
+    start: { pos: [1, 18], facing: 'east' },
+    fallBack: 17, thin: 1.2, rest: .7,
+    // 踏み木。立って踏むか、ここで待つ仲間へ合図を送ると、たて糸の表と裏が入れ替わる
+    shed: { treadles: [{ id: 'ta', x0: 11.6, x1: 14.6, y: 0 }, { id: 'tb', x0: 44, x1: 47, y: 3.6 }, { id: 'tc', x0: 50, x1: 53, y: 26 }, { id: 'td', x0: 3.4, x1: 6.4, y: 26 }, { id: 'te', x0: 8.6, x1: 11.6, y: 39 }] },
+    balance: [{ id: 's5', k: 5, lo: -5, hi: 8, counter: 4, isles: [{ id: 'u1', home: [-4.2, 32], gold: [-4.2, 38.8] }] }],
+    // 最後のよこ糸。a で端を結び、b まで通す。結ぶのは by
+    weft: { id: 'violet', name: '紫', a: [13.6, 39], b: [31.9, 39], cost: 18, by: 'rito' },
+    give: { id: 'violet', name: '紫', at: [31.9, 39], cost: 18 },
+    terrain: {
+      span: [-16, 90],
+      floor: [[-16, 18, 0]],
+      // shed：0 と 1 で、入れ替わりに表へ出る糸。belt：流れる帯（0 の時に右へ、の速さ）。hue：返した色
+      ledges: [
+        { x0: 20.2, x1: 24.8, y: 0, shed: 0, hue: 'red' }, { x0: 27, x1: 31.6, y: 1.2, shed: 1, hue: 'red' }, { x0: 33.8, x1: 38.4, y: 2.4, shed: 0, hue: 'red' },
+        { x0: 41, x1: 57, y: 3.6, t: 12 }, { x0: 60, x1: 67, y: 14, t: 6 }, { x0: 40.4, x1: 56, y: 26, t: 5 },
+        { x0: 26.4, x1: 38, y: 26, belt: 7, hue: 'green' }, { x0: 12.2, x1: 24, y: 26, belt: -7, hue: 'green' },
+        { x0: 0, x1: 10, y: 26, t: 7 }, { x0: .6, x1: 15, y: 39, t: 4 },
+        { x0: 17, x1: 19.8, y: 39, shed: 0, hue: 'violet' }, { x0: 21.7, x1: 24.5, y: 39, shed: 1, hue: 'violet' }, { x0: 26.4, x1: 29.2, y: 39, shed: 0, hue: 'violet' },
+        { x0: 31, x1: 44, y: 39, t: 6 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'gold_a', at: [14.825, 13.925], surface: 'fibre', permanent: false, shed: 1, land: [60.9, 14] },
+      { id: 'gold_b', at: [14.2, 10.925], surface: 'fibre', permanent: false, shed: 0, land: [55.1, 26] },
+    ], traces: [],
+    ropeGates: [{ id: 'gate_15', at: [5, 18], requiresMeters: 0, mode: 'shed', hint: '合図で、糸の表と裏を入れ替える' }],
+    windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_15a', at: [1.8, 18], kind: 'field_note', title: '織り場の札', summary: '「踏ム者ト、通ス者。一人デハ織レナイ。」……札は一枚きり。踏む者の名も、通す者の名も、書かれていない。' },
+      { id: 'rec_15b', at: [13, 17.1], kind: 'field_note', title: '滑車の木型', summary: '索道の滑車と、同じ形の木型。裏に、麓の工房の印。……印は、彫られたのではなく、写されている。ここで見た人が、持ち帰ったらしい。' },
+      { id: 'rec_15c', at: [11, 11.5], kind: 'field_note', title: '五本の線', summary: '柱に、五本の線。野営の跡にあったものと同じ手だ。四本目までは浅く、五本目だけ、途中で止まっている。' },
+      { id: 'rec_15d', at: [1.2, 8.25], kind: 'folk_tale', title: '織り場の言い伝え', summary: '空は、織りかけがよい。織り終えた空には、風が吹き、糸は誰のものでもなくなる。' },
+    ],
+    exit: { toLayer: null, at: [8.6, 8.25] },
   },
 };
 export const CAST = {
