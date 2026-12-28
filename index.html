@@ -1,3 +1,197 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>LOOM: Above the Roots</title></head>
-<body><p>LOOM: Above the Roots — prototype coming soon.</p></body></html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LOOM: Above the Roots</title>
+<meta name="claude:search" content="LOOM: Above the Roots は、虹のロープを支点に掛け、振り子・登り・架橋で高い所を目指すHD-2Dの登山アクションゲーム。第1層「麓の観測跡」を遊べる。横画面で、画面のボタンかキーボードで操作する。">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a3138">
+<link rel="icon" href="assets/icon-32.png"><link rel="apple-touch-icon" href="assets/icon-180.png">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<style>
+:root{--ink:#2b2a26;--paper:#f2ead8;--gold:#d9ad5b;--night:#232a30;--mincho:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;--gothic:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--night);touch-action:none;overscroll-behavior:none;font-family:var(--gothic);color:#fff}
+#root{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#b4c1c9;--l:0px;--r:0px;--t:0px;--b:0px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(24,28,34,.34) 100%)}
+.hide{display:none!important}
+button{font:600 15px/1.2 var(--gothic);color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* 上の表示 */
+#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(20,26,32,.75)}
+#place{position:absolute;left:calc(var(--l) + 18px);top:calc(var(--t) + 12px)}
+#place b{display:block;font:600 16px/1.35 var(--mincho)}
+#place span{font-size:13px;font-variant-numeric:tabular-nums}
+#party{position:absolute;left:calc(var(--l) + 16px);top:calc(var(--t) + 60px);display:flex;gap:8px;pointer-events:auto}
+#party button{width:50px;height:50px;border-radius:50%;overflow:hidden;padding:0;background:rgba(35,42,48,.55);border:2px solid rgba(255,255,255,.4);opacity:.82}
+#party button.on{border:3px solid var(--gold);opacity:1;background:#6d7f7c}#party canvas{width:100%;height:100%;display:block;pointer-events:none}
+#ropeBox{position:absolute;left:50%;top:calc(var(--t) + 12px);transform:translateX(-50%);width:210px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+#ropeBar{height:7px;border-radius:7px;background:rgba(28,34,40,.5);margin-top:5px;overflow:hidden}
+#ropeBar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#f3dc8c,#a9dcae,#9cc4ee,#c5aae8,#f2a9b4);transition:width .25s}
+#tops{position:absolute;right:calc(var(--r) + 14px);top:calc(var(--t) + 10px);display:flex;gap:8px;pointer-events:auto}
+#tops button{height:44px;padding:0 16px;border-radius:22px;background:rgba(35,42,48,.6)}
+#grip{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px}
+#grip circle{fill:none;stroke-width:5;stroke:rgba(30,36,42,.45)}#grip .v{stroke:#f4efe2;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+#wind{position:absolute;right:calc(var(--r) + 14px);top:calc(var(--t) + 62px);font-size:14px;font-weight:600;padding:5px 14px;border-radius:14px;background:rgba(35,42,48,.6);opacity:0;transition:opacity .2s}
+/* 支点の印 */
+.mk{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:none;pointer-events:auto;font-size:13px;text-shadow:0 1px 3px #000}
+.mk::before{content:"";position:absolute;inset:18px;border-radius:50%;border:2.5px solid #fff;opacity:.75;box-shadow:0 0 0 2px rgba(20,26,32,.25)}
+.mk.on::before{inset:12px;border-color:var(--gold);opacity:1;border-width:3.5px;box-shadow:0 0 14px rgba(255,214,130,.8)}
+.mk.no::before{border-style:dashed;border-color:#ffb29c}
+.mk span{position:absolute;left:50%;top:-8px;transform:translateX(-50%);white-space:nowrap}
+/* 操作 */
+#pad{position:absolute;left:calc(var(--l) + 16px);bottom:calc(var(--b) + 14px);width:196px;height:150px;pointer-events:auto;touch-action:none}
+#pad div{position:absolute;width:64px;height:64px;border-radius:22px;background:rgba(35,42,48,.5);border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center}
+#pad div.on{background:rgba(217,173,91,.85)}
+#pad svg{width:26px;height:26px;fill:#fff;pointer-events:none}
+#pL{left:0;bottom:0}#pR{right:0;bottom:0}#pU{left:66px;top:0}#pD{left:66px;bottom:0}
+#acts{position:absolute;right:calc(var(--r) + 16px);bottom:calc(var(--b) + 14px);display:grid;grid-template-columns:auto auto;gap:10px;justify-items:end;align-items:end;pointer-events:auto;direction:rtl}
+#acts button{direction:ltr;min-width:92px;height:62px;padding:0 16px;border-radius:24px;background:rgba(35,42,48,.62);border:1.5px solid rgba(255,255,255,.35)}
+#acts button.main{background:var(--gold);color:#2a2113;border-color:#fbe6b4}
+#acts button.dn{filter:brightness(1.25);transform:scale(.96)}
+#acts small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:2px}
+/* 言葉 */
+#say{position:absolute;left:50%;top:calc(var(--t) + 52px);transform:translateX(-50%);max-width:min(46%,440px);width:max-content;padding:10px 18px;border-radius:18px;background:rgba(28,33,38,.8);font-size:14.5px;line-height:1.65;opacity:0;transition:opacity .25s;pointer-events:none}
+#say.on{opacity:1}#say b{color:var(--gold);margin-right:.7em;font-weight:600}
+#card{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .9s;text-shadow:0 2px 10px rgba(20,26,32,.8)}
+#card.on{opacity:1}#card b{display:block;font:600 34px/1.3 var(--mincho)}#card span{font-size:15px}
+#black{position:absolute;inset:0;background:#d5dde1;opacity:0;transition:opacity .35s;pointer-events:none}
+/* 画面（タイトル・手帳・休憩・到着） */
+.scr{position:absolute;inset:0;z-index:5}
+#title{display:grid;grid-template-columns:1fr 1fr;background:#f1e7d3;color:var(--ink)}
+#title .art{background:#a9c8e4 url(assets/logo.jpg) center/cover;height:100%}
+#title .menu{padding:calc(var(--t) + 20px) calc(var(--r) + 20px) 20px 20px;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:12px;touch-action:pan-y}
+#title p{font:500 16px/1.9 var(--mincho);margin-bottom:8px;text-align:center}
+.big{height:56px;flex:none;border-radius:28px;background:#3c4b46;color:#fff;font-size:17px;text-align:center;width:100%;max-width:340px;align-self:center}
+.big.sub{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #3c4b46}
+#ver{font-size:13px;text-align:center;opacity:.7}
+.veil{background:rgba(28,34,40,.62);display:grid;place-items:center;padding:calc(var(--t) + 14px) calc(var(--r) + 14px) calc(var(--b) + 14px) calc(var(--l) + 14px)}
+.sheet{background:var(--paper);color:var(--ink);border-radius:26px;padding:22px 26px;width:min(620px,100%);max-height:100%;overflow:auto;touch-action:pan-y;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.sheet h2{font:600 22px/1.4 var(--mincho);margin-bottom:12px}.sheet p{font-size:15px;line-height:1.8}
+.row{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}.row .big{flex:1 1 150px;max-width:none}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px}.notes h3{font:600 15px/1.5 var(--mincho);border-bottom:2px solid #b69a63;padding-bottom:4px;margin-bottom:8px}.notes article{margin-bottom:10px}.notes b{font-size:14px}.notes p{font:500 16px/1.75 var(--mincho)}
+#load{background:#f1e7d3;color:var(--ink);display:grid;place-content:center;gap:12px;text-align:center;z-index:9;font:500 16px var(--mincho)}#load div{width:220px;height:8px;border-radius:8px;background:#d8c9a8;overflow:hidden}#load i{display:block;height:100%;width:0;background:#3c4b46}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="cv"></canvas><div id="vig"></div>
+  <div id="hud" class="hide">
+    <div id="place"><b></b><span></span></div>
+    <div id="party" role="group" aria-label="登る人"></div>
+    <div id="ropeBox"><span></span><div id="ropeBar"><i></i></div></div>
+    <div id="wind"></div>
+    <div id="marks"></div>
+    <svg id="grip" viewBox="0 0 52 52"><circle cx="26" cy="26" r="21"/><circle class="v" cx="26" cy="26" r="21" pathLength="100" stroke-dasharray="100 100"/></svg>
+    <div id="tops"><button id="bNote">手帳</button><button id="bPause">休憩</button></div>
+    <div id="pad"><div id="pL"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></div><div id="pR"><svg viewBox="0 0 24 24"><path d="m8 4 10 8L8 20z"/></svg></div><div id="pU"><svg viewBox="0 0 24 24"><path d="m4 16 8-10 8 10z"/></svg></div><div id="pD"><svg viewBox="0 0 24 24"><path d="m4 8 8 10 8-10z"/></svg></div></div>
+    <div id="acts"></div>
+    <div id="say"></div><div id="card"><b></b><span></span></div>
+  </div>
+  <div id="black"></div>
+  <div id="title" class="scr hide"><div class="art" role="img" aria-label="LOOM: Above the Roots"></div><div class="menu"><p>途切れた索道の、その先へ。<br>結び目を掛けて、上へ登れ。</p><button class="big" id="tNew">はじめから</button><button class="big sub" id="tCont">つづきから</button><div id="ver"></div></div></div>
+  <div id="modal" class="scr veil hide"><div class="sheet"></div></div>
+  <div id="load" class="scr">支度をしています<div><i></i></div></div>
+</div>
+<script type="module">
+import { World } from './js/rules.js';
+import { CAST } from './js/cartridges.js';
+import { View } from './js/view.js';
+const VERSION = 'v0.2.1', KEY = 'loom.save', $ = s => document.querySelector(s), root = $('#root');
+let W, H, w, view, state = 'load', ready = false; const held = {}, once = {};
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, del() { try { localStorage.removeItem(KEY); } catch { } } };
+
+// ---- 画面の向き：縦に持っていても、横長のまま90度回して見せる ----
+const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.append(probe);
+function fit() {
+  const iw = innerWidth, ih = innerHeight, v = ih > iw, c = getComputedStyle(probe), s = ['Top', 'Right', 'Bottom', 'Left'].map(k => c['padding' + k]); W = v ? ih : iw; H = v ? iw : ih;
+  root.style.width = W + 'px'; root.style.height = H + 'px'; root.style.transform = v ? `translateX(${iw}px) rotate(90deg)` : 'none';
+  const [t, r, b, l] = v ? [s[1], s[2], s[3], s[0]] : s; for (const [k, x] of [['--t', t], ['--r', r], ['--b', b], ['--l', l]]) root.style.setProperty(k, x); view?.resize(W, H, devicePixelRatio || 1);
+}
+addEventListener('resize', fit);
+
+// ---- 音 ----
+const snd = { on: true, ctx: null, buf: {}, async init() { if (this.ctx) { this.ctx.resume?.(); return; } try { const C = self.AudioContext || self.webkitAudioContext, c = this.ctx = new C(); c.resume?.(); this.out = c.createGain(); this.out.connect(c.destination);
+  const n = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); let a = 0; for (let i = 0; i < d.length; i++) { a = a * .97 + (Math.random() * 2 - 1) * .03; d[i] = a * 4; } const s = c.createBufferSource(); s.buffer = n; s.loop = true; this.f = c.createBiquadFilter(); this.f.type = 'bandpass'; this.f.frequency.value = 300; this.f.Q.value = .6; this.wg = c.createGain(); this.wg.gain.value = .05; s.connect(this.f).connect(this.wg).connect(this.out); s.start();
+  for (const [k, f] of Object.entries({ st0: 'footstep_grass_000', st1: 'footstep_grass_001', sr0: 'footstep_concrete_000', sr1: 'footstep_concrete_001', metal: 'impactMetal_light_001', rock: 'impactMining_001', wood: 'impactPlank_medium_001', bell: 'impactBell_heavy_002', soft: 'impactSoft_heavy_001' })) fetch(`assets/sfx/${f}.mp3`).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => this.buf[k] = b).catch(() => { }); } catch { this.ctx = null; } },
+  play(k, v = .5, r = 1) { const b = this.buf[k]; if (!b || !this.on) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(this.out); s.start(); },
+  whoosh() { if (!this.ctx || !this.on) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(980, t + .22); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(this.out); o.start(); o.stop(t + .32); },
+  tick() { if (!this.ctx) return; const q = w.windAt(w.p.x, w.p.y + 1), hi = Math.max(0, w.p.y) / 20, t = this.ctx.currentTime; this.out.gain.setTargetAtTime(this.on ? 1 : 0, t, .05); this.wg.gain.setTargetAtTime(.10 + hi * .08 + q.warn * .10 + q.g * .5, t, .15); this.f.frequency.setTargetAtTime(260 + hi * 160 + q.g * 420, t, .2); } };
+
+// ---- 言葉 ----
+const LINES = {
+  start: 'ロープは、下ろすものだと思ってた。……今日は、上に掛ける。', tangle: '虹のロープは全部で120m。でも束の奥が絡んで、ほどけたのは34mだけ。',
+  gap: '橋は落ちてる。向こうの岩に、金具の輪が残ってるね。', hang: '前へ振れるときに、同じ向きへ漕ぐ。向こう岸の上で手を離そう。', over: '掛けたロープは、近くからなら外して持っていける。', up: '腕木から垂らして登ろう。風が来たら、綱に足を絡めて待つ。',
+  edge: 'この輪と、向こうの縁の輪。間に一本、張れるかもしれない。', ledge: '岩棚だ。ここから縁までは、まっすぐ登れる。', slip: '……手が、もたなかった。足場で休めば、握力は戻る。', letgo: 'ロープは掛けたまま置いてきた。手元が、そのぶん短くなる。', nothing: 'ここからは、掛けられる支点が見えない。',
+};
+const HELLO = { rito: '掛けるのは、私の仕事。ロープはまっすぐ、早く届く。', yui: '測りながら結べば、あと2mは引き出せる。長さが要るときは呼んで。', nono: '風は見ておく。強く吹いても、流されにくいよ。' };
+let q = [], cur = null, sayT = 0; const say = (t, who = CAST[w.who].name, sec) => q.push({ t, who, s: sec || Math.max(2.6, t.length * .115) }); const tell = (k, line) => { if (once[k]) return; once[k] = 1; if (!line) { q = []; if (cur) sayT = Math.min(sayT, .1); } say(LINES[k]); };
+function talk(dt) { const e = $('#say'); if (cur) { sayT -= dt; if (sayT <= 0) { cur = null; e.classList.remove('on'); sayT = .3; } } else if ((sayT -= dt) <= 0 && q.length) { cur = q.shift(); sayT = cur.s; e.textContent = ''; if (cur.who) { const b = document.createElement('b'); b.textContent = cur.who; e.append(b); } e.append(cur.t); e.classList.add('on'); } }
+const now = (t, who) => { q = []; cur = null; sayT = 0; say(t, who); };
+
+// ---- 出来事 ----
+function events() {
+  for (const e of w.ev.splice(0)) {
+    if (e.k === 'cast') snd.whoosh(); if (e.k === 'hook') { snd.play(e.a.surface === 'timber_post' ? 'wood' : 'rock', .5); snd.play('metal', .5, 1.2); if (e.a.id === 'anc_01') tell('hang'); if (e.a.id === 'anc_02') tell('up'); }
+    if (e.k === 'land' || e.k === 'mantle') { snd.play('soft', e.hard ? .7 : .35); keep(); } if (e.k === 'grab') snd.play('metal', .3, .8); if (e.k === 'bump') snd.play('rock', .4, .8);
+    if (e.k === 'bridge') { snd.whoosh(); setTimeout(() => { snd.play('rock', .5); snd.play('metal', .5); }, 420); now('張れた。風の切れ目で進んで、吹いてきたら「風待ち」。'); }
+    if (e.k === 'recall') { snd.whoosh(); if (!once.rec) { once.rec = 1; now(`外れた。手元は、これで${Math.floor(w.inHand)}m。`); } keep(); }
+    if (e.k === 'short') { const m = Math.ceil(e.need), left = w.left.length + (w.tether ? 1 : 0); now(e.gate ? (left ? `あと${m}m足りない。置いてきたロープを外してくるか……それとも、別の支点があるはず。` : `あと${m}m足りない。別の支点があるはず。`) : `あと${m}m足りない。別の支点があるはず。`); snd.play('wood', .3, .7); }
+    if (e.k === 'switch') { snd.play('soft', .3, 1.3); party(); keep(); if (!once['h' + e.id]) { once['h' + e.id] = 1; now(HELLO[e.id]); } } if (e.k === 'noswitch') now(e.why === 'rope' ? 'ロープを張ったままだと、手元が足りない。先に少し回収しよう。' : '足場に立って、手のロープを離してから替わろう。');
+    if (e.k === 'say') now(LINES[e.m]); if (e.k === 'letgo' && w.p.x < 60) tell('letgo'); if (e.k === 'slip') setTimeout(() => tell('slip'), 1500);
+    if (e.k === 'fall') { $('#black').style.opacity = 1; } if (e.k === 'respawn') { $('#black').style.opacity = 0; }
+    if (e.k === 'record') { snd.play('bell', .25, 1.4); keep(); setTimeout(() => note(e.r), 650); } if (e.k === 'clear') { snd.play('bell', .4); keep(); setTimeout(clear, 1300); }
+  }
+  const p = w.p; if (p.mode === 'ground') { if (p.x > 29 && p.x < 33) tell('gap'); if (p.x > 47 && p.x < 60 && p.y < 1) tell('over'); if (p.y === 11 && p.x > 62) tell('edge'); if (p.y === 8) tell('ledge'); }
+}
+function party() { const b = $('#party'); if (!b.children.length) for (const id of w.c.party.available) { const e = document.createElement('button'), c = document.createElement('canvas'); e.dataset.id = id; e.setAttribute('aria-label', CAST[id].name + 'に替わる'); view.face(id, c); e.append(c); e.addEventListener('pointerdown', v => { v.preventDefault(); if (state === 'play') w.switchTo(id); }); b.append(e); } for (const e of b.children) { e.classList.toggle('on', e.dataset.id === w.who); e.setAttribute('aria-pressed', e.dataset.id === w.who); } }
+const keep = () => store.set(w.save());
+
+// ---- 表示 ----
+const marks = new Map(); let actKey = '';
+function hud() {
+  const p = w.p; $('#place b').textContent = w.c.name; $('#place span').textContent = `標高 ${Math.round(w.altitude())}m　${CAST[w.who].name}`;
+  const n = Math.max(0, w.inHand); $('#ropeBox span').textContent = `ロープの手元 ${n.toFixed(0)}m ／ ${w.total}m`; $('#ropeBar i').style.width = n / w.total * 100 + '%';
+  const g = $('#grip'), hang = p.mode === 'swing' || p.mode === 'bridge'; if (hang || p.grip < 99) { const [x, y] = view.project(p.x + (p.face > 0 ? -1.5 : 1.5), p.y + 2); g.style.display = ''; g.style.left = x + 'px'; g.style.top = y + 'px'; const v = g.querySelector('.v'); v.setAttribute('stroke-dasharray', `${p.grip} 100`); v.style.stroke = p.grip < 30 ? '#ff8a6b' : '#f4efe2'; } else g.style.display = 'none';
+  const q = w.windAt(p.x, p.y + 1), wi = $('#wind'); wi.style.opacity = q.g > .1 || (q.warn > .1) ? 1 : 0; if (q.g > .1) wi.textContent = '強い風'; else if (q.warn > .1) wi.textContent = 'まもなく風';
+  const ts = w.targets(), tg = w.target(ts), seen = new Set(); for (const t of ts) { let m = marks.get(t.a.id); if (!m) { m = document.createElement('button'); m.append(document.createElement('span')); m.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const again = w.target()?.a.id === t.a.id; w.sel = t.a.id; if (again) w.press('rope'); }); $('#marks').append(m); marks.set(t.a.id, m); } seen.add(t.a.id); const [x, y, vis] = view.project(t.a.x, t.a.y); m.style.display = vis ? '' : 'none'; m.style.left = x + 'px'; m.style.top = y + 'px'; m.className = 'mk' + (t === tg ? ' on' : '') + (t.ok ? '' : ' no'); m.firstChild.textContent = t.ok ? `${t.d.toFixed(0)}m` : t.short ? `あと${Math.ceil(t.short)}m` : `${t.d.toFixed(0)}m 遠い`; m.setAttribute('aria-label', '支点'); } for (const [k, m] of marks) if (!seen.has(k)) m.style.display = 'none';
+  // いま使える操作だけを出す
+  const A = []; if (w.act || p.mode === 'fall' || w.done) { } else if (hang) { A.push(['jump', p.mode === 'swing' ? '手を離す' : '降りる', '', p.mode === 'swing' ? 1 : 0]); A.push(['lock', '風待ち', '押している間']); if (tg && p.mode === 'swing') A.push(['rope', '掛け替える', `${tg.d.toFixed(0)}m`]); }
+  else { A.push(['jump', 'ジャンプ', '']); const nb = w.nearBridge(), bs = w.bridgeSpot(); if (nb !== null) A.unshift(['bridge', '綱を渡る', '', 1]); else if (bs) A.push(['bridge', '架橋', `${Math.ceil(bs.need)}m`, bs.ok ? 1 : 0]); if (tg && !w.cast && nb === null) A.push(['rope', '掛ける', tg.ok ? `${tg.d.toFixed(0)}m` : tg.short ? `あと${Math.ceil(tg.short)}m` : '遠い', tg.ok && !w.tether && !bs?.ok ? 1 : 0]); const rc = w.recallable(); if (rc) A.push(['recall', '回収', `+${Math.floor(rc.r.len)}m`]); if (w.nearRecord()) A.push(['look', '調べる', '', 1]); }
+  const k = JSON.stringify(A.map(a => [a[0], a[1], a[3]])); const box = $('#acts'); if (k !== actKey) { actKey = k; box.textContent = ''; for (const [id, t, s, main] of A) { const b = document.createElement('button'); b.dataset.k = id; if (main) b.className = 'main'; b.append(t); const sm = document.createElement('small'); b.append(sm); box.append(b); } if (!A.some(a => a[0] === 'lock')) held.lock = held.lockKey; }
+  A.forEach((a, i) => { const sm = box.children[i].lastChild; sm.textContent = a[2]; sm.style.display = a[2] ? '' : 'none'; });
+}
+
+// ---- 入力 ----
+const pad = $('#pad'), dirs = { pL: 'left', pR: 'right', pU: 'up', pD: 'down' }; const fingers = new Map();
+const padHit = e => { let el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#pad div'); return el ? dirs[el.id] : fingers.get(e.pointerId) || null; }; const padSet = () => { for (const [id, k] of Object.entries(dirs)) { const on = [...fingers.values()].includes(k); held[k + 'P'] = on; $('#' + id).classList.toggle('on', on); } };
+pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); fingers.set(e.pointerId, padHit(e)); padSet(); }); pad.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, padHit(e)); padSet(); } }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, e => { fingers.delete(e.pointerId); padSet(); });
+$('#acts').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || state !== 'play') return; e.preventDefault(); b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 130); if (b.dataset.k === 'lock') { held.lock = true; held.lockId = e.pointerId; } else w.press(b.dataset.k); }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === held.lockId) { held.lock = held.lockKey; held.lockId = null; } });
+const keys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' }, taps = { Space: 'jump', KeyE: 'rope', KeyB: 'bridge', KeyR: 'recall', KeyF: 'look' };
+addEventListener('keydown', e => { if (state !== 'play') { if (e.code === 'Escape' && state === 'modal' && !$('#modal').dataset.stay) shut(); return; } if (keys[e.code]) { held[keys[e.code]] = true; e.preventDefault(); } if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') held.lock = held.lockKey = true; if (taps[e.code] && !e.repeat) { e.preventDefault(); w.press(taps[e.code]); } if (/^Digit[1-3]$/.test(e.code)) { const id = w.c.party.available[e.code.slice(5) - 1]; if (id) w.switchTo(id); } if (e.code === 'Escape') pause(); });
+addEventListener('keyup', e => { if (keys[e.code]) held[keys[e.code]] = false; if (e.code.startsWith('Shift')) held.lock = held.lockKey = false; });
+const clearHeld = () => { for (const k in held) held[k] = false; fingers.clear(); padSet(); }; addEventListener('blur', clearHeld); document.addEventListener('visibilitychange', () => { if (document.hidden) { clearHeld(); snd.ctx?.suspend?.(); } else snd.ctx?.resume?.(); }); addEventListener('contextmenu', e => e.preventDefault());
+
+// ---- 画面の切り替え ----
+const el = (t, s, c) => { const e = document.createElement(t); if (s) e.textContent = s; if (c) e.className = c; return e; };
+function modal(title, body, btns, stay = false) { const s = $('#modal .sheet'); s.textContent = ''; s.append(el('h2', title)); for (const b of [].concat(body)) s.append(typeof b === 'string' ? el('p', b) : b); const r = el('div', '', 'row'); for (const [t, f, sub] of btns) { const b = el('button', t, 'big' + (sub ? ' sub' : '')); b.onclick = f; r.append(b); } s.append(r); $('#modal').dataset.stay = stay ? 1 : ''; $('#modal').classList.remove('hide'); if (state === 'play') state = 'modal'; clearHeld(); }
+function shut() { $('#modal').classList.add('hide'); if (state === 'modal') state = 'play'; }
+function note(r) { const d = el('div'); d.append(el('p', r.summary)); d.firstChild.style.cssText = 'font:500 21px/1.9 var(--mincho)'; modal(r.title, d, [['手帳に写した', shut]]); }
+function notes() { const g = el('div', '', 'notes'); for (const [k, t] of [['field_note', '公式の記録'], ['folk_tale', '言い伝え']]) { const c = el('div'); c.append(el('h3', t)); const L = w.records.filter(r => r.kind === k && w.found.includes(r.id)); if (!L.length) c.append(el('p', 'まだ何も写していない。')); for (const r of L) { const a = el('article'); a.append(el('b', r.title), el('p', r.summary)); c.append(a); } g.append(c); } modal('手帳', g, [['閉じる', shut]]); }
+function pause() { if (state !== 'play') return; modal('ひと休み', '左右で歩く。印のついた支点へロープを掛け、上で登り、下で降りる。ぶら下がったら左右で漕いで、向こう岸の上で手を離す。左上の顔を押すと、登る人を替えられる。', [['つづける', shut], [snd.on ? '音を消す' : '音を出す', () => { snd.on = !snd.on; shut(); pause(); }, 1], ['タイトルへ', () => { keep(); shut(); title(); }, 1]]); }
+function clear() { const t = Math.round(w.t); modal('絡みが、ほどけた', ['真鍮の筒は、空のほうを向いたまま止まっている。覗くと、雲の切れ間に、根のようなものが見えた。', `かかった時間 ${Math.floor(t / 60)}分${t % 60}秒　手帳 ${w.found.length}／${w.records.length}　落ちた回数 ${w.falls}回`, 'ロープは120m、すべて使えるようになった。第2層「霧の岩稜」は、これから作ります。'], [['もう一度、麓から', () => { shut(); start(null); }], ['タイトルへ', () => { shut(); title(); }, 1]], true); }
+function title() { state = 'title'; const s = store.get(); $('#hud').classList.add('hide'); $('#title').classList.remove('hide'); $('#tCont').classList.toggle('hide', !s || s.done); $('#ver').textContent = VERSION; }
+function start(s) { w = new World(s?.id, s?.who); if (s) w.load(s); view.build(w); party(); view.cx = w.p.x + 2; view.cy = w.p.y + 3; q = []; cur = null; sayT = 1.2; for (const k in once) delete once[k]; if (s) { for (const k of ['start', 'tangle', 'gap', 'hang']) once[k] = 1; } $('#title').classList.add('hide'); $('#hud').classList.remove('hide'); $('#black').style.opacity = 0; $('#say').classList.remove('on'); state = 'play'; const c = $('#card'); c.querySelector('b').textContent = w.c.name.split('：')[1]; c.querySelector('span').textContent = `第1層　標高${w.c.altitudeMeters}m`; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 2600); if (!s) { sayT = 2.8; tell('start', 1); tell('tangle', 1); keep(); } }
+function ask(n) { const m = ['いまの記録が消えます。はじめから登りますか？', 'ほんとうに、いまの記録を消しますか？', '最後の確認です。記録を消して、麓から始めます。'][n]; modal(`はじめから（${n + 1}／3）`, m, [['やめる', shut, 1], [n < 2 ? 'はい' : '消して始める', () => { shut(); n < 2 ? ask(n + 1) : (store.del(), start(null)); }]]); }
+$('#tNew').onclick = () => { snd.init(); store.get() ? ask(0) : start(null); }; $('#tCont').onclick = () => { snd.init(); start(store.get()); }; $('#bNote').onclick = () => state === 'play' && notes(); $('#bPause').onclick = pause;
+
+// ---- 進める ----
+let last = 0, foot = 0; function tick(dt, draw = true) { if (state === 'play') { w.step({ left: held.left || held.leftP, right: held.right || held.rightP, up: held.up || held.upP, down: held.down || held.downP, lock: held.lock }, dt); if (w.p.mode === 'ground' && w.p.walk - foot > 1.35) { foot = w.p.walk; snd.play((w.p.y === 0 ? 'st' : 'sr') + (Math.random() < .5 ? 0 : 1), .22, .95 + Math.random() * .1); } events(); talk(dt); snd.tick(); } if (draw) { view.draw(state === 'modal' ? dt * .3 : dt, state === 'title'); if (state === 'play') hud(); } }
+function loop(t) { const ms = t - last; last = t; if (!self.__hold) { if (state !== 'title' || !loop.once) tick(Math.min(.05, ms / 1000)); if (state === 'play' && ms < 200) view.pace(ms); } requestAnimationFrame(loop); }
+try { view = new View($('#cv')); await view.load(p => $('#load i').style.width = p * 100 + '%'); fit(); w = new World(); view.build(w); $('#load').remove(); title(); self.__loom = { get w() { return w; }, view, tick, start, get state() { return state; }, held }; requestAnimationFrame(loop); }
+catch (e) { console.error(e); $('#load').textContent = '読み込めませんでした。通信のよい所で、もう一度開いてください。'; }
+</script>
+</body>
+</html>
