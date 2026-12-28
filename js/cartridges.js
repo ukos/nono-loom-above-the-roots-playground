@@ -734,7 +734,43 @@ export const CARTRIDGES = {
       { id: 'rec_16c', at: [23.9, 13], kind: 'field_note', title: '橋の普請帳', summary: '「橋ノ綱、短クナレバ編ミ足ス。古イ所モ、捨テズニ使ウ。」……編み手の名の欄は、空いている。' },
       { id: 'rec_16d', at: [35.9, 15.75], glint: [146.5, 25], hidden: 'mirror', kind: 'folk_tale', title: '池に映る言い伝え', summary: '岩の庇の裏に、逆さに彫られた文字。水に映った時だけ、読める。「虹ノ足ハ、追エバ逃ゲル。逃ゲタ跡ガ、道ニナル。」' },
     ],
-    exit: { toLayer: null, at: [41.8, 12] },
+    exit: { toLayer: 'loom_17_red_roof', at: [41.8, 12] },
+  },
+  loom_17_red_roof: {
+    layerId: 'loom_17_red_roof', part: 10, name: '第17層：赤い屋根の稜線', baseMeters: 780, altitudeMeters: 1240, biome: 'crest',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 54, height: 24 }, metersPerCell: 4,
+    ropeInHand: 45,
+    start: { pos: [1, 20], facing: 'east' },
+    // 尾根の手前（1）と奥（-1）。風は片側にだけ吹き、periodSec の半分ごとに入れ替わる。手前は東向き、奥は西向き。calm は、小屋の陰
+    ridge: { periodSec: 13, strength: 1.2, calm: [[71, 91]], slide: 1 },
+    braid: { bench: [79, 12], each: 5, strokes: 6, fibre: '麻', bundles: [{ id: 'hemp_a', at: [74, 12], label: '荷揚げの麻袋' }, { id: 'hemp_b', at: [98, 5], flank: 1, label: '雪渓の麻束' }, { id: 'hemp_c', at: [118, 12], label: '離れ岩の麻束' }] },
+    terrain: {
+      span: [-16, 232],
+      // 4つめの値：1 は手前だけ、-1 は奥だけ。無ければ両方
+      floor: [[-16, 22, 0, 1], [33, 38, 0, 1], [44, 62, 0, 1], [62, 94, 12, 1], [94, 104, 5, 1], [104, 108, 12, 1], [-16, 36, 0, -1], [36, 47, 6, -1], [47, 62, 0, -1], [62, 108, 12, -1], [114, 122, 12], [122, 131, 26], [131, 140, 38], [193, 232, 22]],
+      slick: [[94, 104, 1]],
+      chasm: -34, backdrop: [[68, 93, -20, -5.4, 12]],
+    },
+    anchors: [
+      { id: 'r1', at: [15.15, 16.35], surface: 'fibre', permanent: false, flank: -1, land: [63.4, 12] },
+      { id: 'r2', at: [23.9, 16.25], surface: 'fibre', permanent: false, flank: 1, land: [92.6, 12] },
+      { id: 'r3', at: [30.15, 12.85], surface: 'fibre', permanent: false, flank: 1, land: [123.4, 26] },
+      { id: 'r4', at: [32.4, 9.85], surface: 'fibre', permanent: false, flank: -1, land: [132.4, 38] },
+      { id: 'br_a', at: [34.625, 9.95], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'br_b' },
+      { id: 'br_b', at: [48.55, 13.9], surface: 'timber_post', permanent: true, post: 1, land: [198, 22] },
+    ], traces: [],
+    ropeGates: [{ id: 'gate_17', at: [34.625, 10.5], requiresMeters: 59, mode: 'bridge', hint: '編み足した綱を隣の峰へ張り、滑車で渡る' }],
+    windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_17a', at: [3, 20], kind: 'field_note', title: '尾根の道しるべ', summary: '「風ハ、片側ニシカ居ラレヌ。強イ日ハ、尾根ヲ一本、マタゲ。」……矢印の代わりに、線が三本、彫ってある。' },
+      { id: 'rec_17b', at: [21.2, 17], kind: 'field_note', title: '山小屋の宿帳', summary: '古い宿帳の、いちばん初めの頁。「宿代、編ミ仕事ニテ受取。」……名前の欄に、名前は無い。小さな線が、三本だけ引いてある。' },
+      { id: 'rec_17c', at: [25.4, 18.75], flank: 1, kind: 'field_note', title: '雪から出た滑車', summary: '解けかけた雪の下に、木の滑車がひとつ。裏に、三つ編みの印。……縄の溝の片側だけが、深く減っている。同じ側へ、何度も滑った跡だ。' },
+      { id: 'rec_17d', at: [33.6, 10.5], flank: -1, kind: 'folk_tale', title: '小屋番の言い伝え', summary: '向かいの峰へ、綱を張った者がいた。渡り終えると、綱はほどいて持って行った。「残セバ、次ノ者ガ編マナクナル」と。' },
+    ],
+    exit: { toLayer: null, at: [53, 14.5] },
   },
 };
 export const CAST = {
