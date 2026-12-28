@@ -526,7 +526,54 @@ export const CARTRIDGES = {
       { id: 'rec_11', at: [4, 15.1], kind: 'field_note', title: '結び目の列', summary: '表の結び目は二十三。裏にも、同じ数だけある。両側から、歩いた人がいる。' },
       { id: 'rec_11b', at: [15.5, 10.75], kind: 'folk_tale', title: '落ちる先', summary: '根の裏を歩く者は、空へ落ちる。空は、まだ受け止めてくれない。' },
     ],
-    exit: { toLayer: null, at: [22.5, 0.5] },
+    exit: { toLayer: 'loom_12_isles', at: [22.5, 0.5] },
+  },
+  loom_12_isles: {
+    layerId: 'loom_12_isles', part: 9, name: '第12層：浮き島の群れ', baseMeters: 1450, altitudeMeters: 1600, biome: 'isles',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 36, height: 22 }, metersPerCell: 4,
+    ropeInHand: 102,
+    start: { pos: [1, 18], facing: 'east' },
+    fallBack: 17, thin: 1.2, rest: .7,
+    // 軽い島。home は根に抱えられている場所（上面の中央）、w 幅、t 厚さ、wt 重さ（大きいほど、たぐるのが遅い）、gold は金を返した後の並び
+    isles: [
+      { id: 'isle_a', home: [31, 3], w: 6, t: 1.8, wt: 1, gold: [30, 56] },
+      { id: 'isle_b', home: [60, 5], w: 6, t: 1.8, wt: 1, gold: [38.5, 53.6] },
+      { id: 'isle_c', home: [94, 9], w: 6, t: 1.8, wt: 1, gold: [47, 51.2] },
+      { id: 'isle_d', home: [105, 10], w: 6, t: 1.8, wt: 1, gold: [55.5, 48.8] },
+      { id: 'isle_e', home: [105, 32], w: 6, t: 1.8, wt: 1.1, gold: [64, 46.4] },
+      { id: 'isle_f', home: [95, 35], w: 6, t: 1.8, wt: 1.1, gold: [21.5, 58.4] },
+    ],
+    give: { id: 'gold', name: '金', at: [79, 44], cost: 18 },
+    terrain: {
+      span: [-16, 142],
+      floor: [[-16, 18, 0]],
+      // 重い島。t は下へ続く岩の深さ
+      ledges: [
+        { x0: 37, x1: 54, y: 4, t: 7 }, { x0: 64, x1: 84, y: 20, t: 17 }, { x0: 110, x1: 130, y: 26, t: 17 },
+        { x0: 114, x1: 130, y: 44, t: 8 }, { x0: 70, x1: 98, y: 44, t: 5 }, { x0: -4, x1: 16, y: 60.8, t: 9 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    // below：島ごと昇るための杭。この高さより下からだけ掛けられる
+    anchors: [
+      { id: 'anc_01', at: [16.15, 12.35], surface: 'fibre', permanent: false, below: 3 },
+      { id: 'anc_02', at: [27.65, 10.875], surface: 'fibre', permanent: false, below: 3 },
+      { id: 'anc_03', at: [28.3, 7.125], surface: 'fibre', permanent: false, land: [115.2, 44] },
+    ],
+    traces: [],
+    ropeGates: [{ id: 'gate_12', at: [4.5, 18], requiresMeters: 0, mode: 'haul', hint: '軽い島を、たぐり寄せる' }],
+    windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    // 先人の野営跡。上へ行くほど、書かれた字が減っていく
+    records: [
+      { id: 'rec_12a', at: [12, 17], kind: 'field_note', title: '野営の跡、一つめ', summary: '島は七つ見える。綱を掛ければ寄り、離せば戻る。明日は東の大きい島へ移る。水は、あと三日。' },
+      { id: 'rec_12b', at: [18.8, 13], kind: 'field_note', title: '野営の跡、二つめ', summary: '島が動く。距離は、書いても合わない。綱を、一本残す。' },
+      { id: 'rec_12c', at: [31, 11.5], kind: 'field_note', title: '野営の跡、三つめ', summary: '根は、下から来ていない。' },
+      { id: 'rec_12d', at: [23.5, 7], kind: 'folk_tale', title: '野営の跡、四つめ', summary: '（字は無い。島をつなぐ線が、五本だけ引いてある）' },
+    ],
+    exit: { toLayer: null, at: [1, 2.8] },
   },
 };
 export const CAST = {
