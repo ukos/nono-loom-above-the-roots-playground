@@ -39,6 +39,45 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_02_mist_ridge', at: [24, 3] },
   },
+  loom_02_mist_ridge: {
+    layerId: 'loom_02_mist_ridge', part: 4, name: '第2層：霧の岩稜', altitudeMeters: 260, biome: 'alpine_ridge',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    // 出口の跳ね橋は、nono が anc_03 に綱を掛けると下りる
+    relayLocks: [{ id: 'relay_ridge_01', requiresRole: 'nono', anchorId: 'anc_03', unlocksGate: 'gate_upper_exit' }],
+    gates: [{ id: 'gate_upper_exit', from: 101, to: 103, height: 9 }],
+    grid: { width: 28, height: 16 }, metersPerCell: 4,
+    ropeInHand: 120,                      // 第1層で絡みがほどけ、全長が使える
+    start: { pos: [2, 12], facing: 'east' },
+    terrain: {
+      span: [-16, 122],
+      floor: [[-16, 26, 0], [40, 50, 0], [50, 57, 8], [77, 86, 8], [86, 122, 20]],
+      chasm: -34,
+      backdrop: [
+        [-16, 2, -20, -10, 10], [6, 9, -16, -11, 13], [13, 22, -20, -12, 5], [27, 29, -15, -12, 9], [42, 47, -20, -9, 9],
+        [52, 55, -18, -11, 20], [59, 61, -19, -15, 14], [73, 75, -17, -13, 18], [79, 84, -20, -10, 15],
+        [88, 94, -20, -11, 28], [106, 122, -20, -12, 25], [-16, -9, -20, 0, 8], [116, 122, -20, 0, 27],
+      ],
+    },
+    anchors: [
+      { id: 'anc_01', at: [8.25, 9.125], surface: 'hard_rock', permanent: true },
+      { id: 'anc_01b', at: [12.2, 8.75], surface: 'timber_post', permanent: true, land: [51.4, 8] },
+      { id: 'anc_02', at: [16.75, 7], surface: 'hard_rock', permanent: false },
+      { id: 'anc_02b', at: [21.15, 5.75], surface: 'timber_post', permanent: true, land: [87.6, 20] },
+      { id: 'anc_03', at: [24.25, 5], surface: 'hard_rock', permanent: true },
+    ],
+    ropeGates: [{ id: 'gate_02', at: [17, 7], requiresMeters: 35, mode: 'swing_traverse', hint: '風が止む間を狙う' }],
+    windZones: [
+      { id: 'gust_01', bounds: [9, 16, 3, 12], dir: [-1, 0], periodSec: 5, strength: 0.65 },
+      // 企画書は4秒。記録の「五秒ごとに下から上がる風」と合わせて5秒にし、1つ目と交互に吹かせる
+      { id: 'gust_02', bounds: [17, 23, 2, 10], dir: [0.8, -0.3], periodSec: 5, phase: 2.5, strength: 0.5 },
+    ],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_02', at: [11, 12], kind: 'weather_log', title: '風見の刻み', summary: '五秒ごとに、下から上がってくる風がある。山が息をしているようだ。' },
+      { id: 'rec_02b', at: [20, 10], kind: 'folk_tale', title: '橋番の話', summary: '上の橋は、風と話せる者が綱を結ぶと、ひとりでに下りる。' },
+    ],
+    exit: { toLayer: 'loom_03_ice_terraces', at: [27.5, 7] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
