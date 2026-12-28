@@ -430,6 +430,62 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_10_observatory', at: [24, 2.125] },
   },
+  loom_10_observatory: {
+    layerId: 'loom_10_observatory', part: 8, name: '第10層：雲の上の観測点', baseMeters: 1250, altitudeMeters: 1350, biome: 'summit',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 30, height: 26 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [1.5, 24], facing: 'east' },
+    fallBack: 19,
+    thin: 1.5, rest: .5, lens: { sec: 10, reach: 32 },
+    // 台。遺物を返すと、その道具は使えなくなり、かわりにその場が応える。控えは、ほかの3つのあと
+    stands: [
+      { id: 'echo_piton', name: '響きの杭', at: [60, 68.5] },
+      { id: 'wind_sail', name: '風張りの帆', at: [97, 70] },
+      { id: 'shadow_lens', name: '影写しの鏡', at: [26, 66] },
+      { id: 'notes', name: '結びの控え', at: [64, 56] },
+    ],
+    // 地底の拍の間隔（秒）
+    beatSec: 4,
+    lights: [[26, 31, 2.5, 11, 9], [82, 87, 14, 22, -8], [36, 41, 44, 52, -9], [54, 60, 56, 64, -8]],
+    terrain: {
+      span: [-6, 116],
+      floor: [[-6, 20, 0]],
+      ledges: [
+        { x0: 21.5, x1: 34.5, y: 2.5 }, { x0: 48, x1: 60, y: 4 },
+        { x0: 61.5, x1: 65, y: 6.5, past: 1 }, { x0: 66.5, x1: 70, y: 9, past: 1 }, { x0: 71.5, x1: 75, y: 11.5, past: 1 },
+        { x0: 76.5, x1: 90, y: 14 }, { x0: 60, x1: 74, y: 28 }, { x0: 30, x1: 46.5, y: 44 },
+        { x0: 49.5, x1: 78, y: 56 },
+        { x0: 44.5, x1: 48, y: 58.5, past: 1 }, { x0: 39.5, x1: 43, y: 61, past: 1 }, { x0: 34.5, x1: 38, y: 63.5, past: 1 }, { x0: 20, x1: 33, y: 66 },
+        { x0: 73.5, x1: 77, y: 58.5, past: 1 }, { x0: 68.5, x1: 72, y: 61, past: 1 }, { x0: 73.5, x1: 77, y: 63.5, past: 1 }, { x0: 68.5, x1: 72, y: 66, past: 1 }, { x0: 54, x1: 67, y: 68.5 },
+        { x0: 90, x1: 103, y: 70 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'anc_01', at: [10.25, 20.125], surface: 'fibre', permanent: false },
+      { id: 'anc_02', at: [18.825, 17.375], surface: 'fibre', permanent: false, land: [73, 28] },
+      { id: 'anc_03', at: [12.05, 10.375], surface: 'fibre', permanent: false, land: [50.8, 56] },
+      { id: 'anc_e', at: [20, 4], surface: 'hard_rock', permanent: false, hidden: true },
+    ],
+    traces: [],
+    ropeGates: [{ id: 'gate_10', at: [16, 10], requiresMeters: 0, mode: 'return', hint: '借りた物を、台に返す' }],
+    // until の遺物を返すと、その風は止む
+    windZones: [
+      { id: 'gust_01', bounds: [9, 11, 20, 23.5], dir: [-1, -0.1], periodSec: 6, strength: 0.18 },
+      { id: 'breath_01', bounds: [12, 13, 12.5, 17], dir: [0, -1], periodSec: 7, duty: .62, strength: 1, up: true },
+      { id: 'gust_02', bounds: [8, 11, 8, 10], dir: [1, -0.1], periodSec: 6, phase: 2, strength: 0.16, until: 'wind_sail' },
+      { id: 'breath_02', bounds: [20, 21, 6, 10], dir: [0, -1], periodSec: 7, duty: .62, strength: 1, up: true },
+    ],
+    relicsAvailable: ['rainbow_rope', 'echo_piton', 'wind_sail', 'shadow_lens'], relicPickups: [],
+    records: [
+      { id: 'rec_10a', at: [18.5, 10], kind: 'field_note', title: '上方の観測点', summary: '真鍮の筒は、真下を向いている。麓の筒と、向かい合わせに据えてある。' },
+      { id: 'rec_10b', at: [7.6, 7.5], kind: 'folk_tale', title: '山の眠り', summary: '根と空が同じ呼吸を刻むとき、山は眠る。' },
+      { id: 'rec_10', at: [16, 10], kind: 'field_note', title: '四点の同期', summary: '杭、帆、鏡、控え。四点の拍、そろう。破損なし。', hidden: 'sync' },
+    ],
+    exit: { toLayer: null, at: [16, 10] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', weight: 1.0, moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
