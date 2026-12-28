@@ -115,6 +115,56 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_04_root_corridor', at: [28, 4] },
   },
+  loom_04_root_corridor: {
+    layerId: 'loom_04_root_corridor', part: 4, name: '第4層：根の回廊', altitudeMeters: 540, biome: 'root_corridor',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    // 分岐で二手に分かれる。下＝岩の道（リト・ユイ）、上＝根の道（nono）
+    split: { at: [12, 14], high: ['nono'], low: ['rito', 'yui'], start: [53, 14], join: [101, 111, 14] },
+    relayLocks: [
+      { id: 'relay_root_01', requiresRole: 'nono', anchorId: 'anc_h1', unlocksGate: 'root_door' },
+      { id: 'relay_root_02', requiresRole: 'rito', anchorId: 'anc_r1', unlocksGate: 'root_bridge' },
+      { id: 'relay_root_03', requiresRole: 'nono', anchorId: 'anc_lift', unlocksGate: 'lift', lower: 15.5 },
+    ],
+    gates: [{ id: 'root_door', from: 58, to: 60, height: 9 }],
+    grid: { width: 40, height: 18 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [2, 14], facing: 'east' },
+    // 木の脈：この秒数で樹液がにじみ、引く。にじむ間（後ろの wet の割合）は節に掛からない
+    pulse: { periodSec: 6, wet: .42 },
+    terrain: {
+      span: [-16, 162],
+      floor: [[-16, 14, 0], [14, 22, 1], [22, 30, 0], [44, 70, 0], [84, 100, 0], [100, 112, 14], [126, 132, 14], [132, 142, 28], [142, 162, 40]],
+      // 上を通る巨きな根。下からは通り抜け、上から乗れる
+      ledges: [{ x0: 50, x1: 62, y: 14 }, { x0: 74, x1: 86, y: 14 }, { x0: 85, x1: 100.5, y: 14, gate: 'root_bridge' }],
+      chasm: -34,
+      backdrop: [
+        [-16, 5, -20, -10, 10], [10, 20, -20, -12, 7], [24, 29, -18, -11, 12], [34, 40, -20, -16, 6], [45, 56, -20, -13, 6], [62, 70, -20, -11, 8],
+        [86, 96, -20, -12, 9], [103, 111, -20, -11, 22], [127, 131, -20, -11, 23], [134, 141, -20, -12, 37], [146, 162, -20, -13, 47],
+        [-16, -9, -20, 0, 9], [156, 162, -20, 0, 48],
+      ],
+    },
+    // bark は木の節。pulse:true は脈に合わせて樹液がにじむ。sap:true はいつも濡れていて掛からない
+    anchors: [
+      { id: 'anc_01', at: [9.25, 11.5], surface: 'bark', permanent: true, pulse: true },
+      { id: 'anc_h1', at: [15, 8.5], surface: 'bark', permanent: true, pulse: true },
+      { id: 'anc_h2', at: [17, 8.25], surface: 'bark', permanent: true, pulse: true },
+      { id: 'anc_02', at: [19.25, 11.5], surface: 'hard_rock', permanent: true },
+      { id: 'anc_r1', at: [23, 11.625], surface: 'timber_post', permanent: true },
+      { id: 'anc_lift', at: [24.65, 9.5], surface: 'bark', permanent: true, land: [101.8, 14], needs: 'lift' },
+      { id: 'anc_03', at: [29.75, 7.875], surface: 'bark', permanent: true, pulse: true, needs: 'join' },
+      { id: 'anc_04', at: [32.65, 6.25], surface: 'bark', permanent: true, pulse: true, land: [133.8, 28] },
+      { id: 'anc_05s', at: [34.4, 4], surface: 'bark', permanent: true, sap: true },
+      { id: 'anc_05', at: [35.15, 3.125], surface: 'bark', permanent: true, pulse: true, land: [143.8, 40] },
+    ],
+    ropeGates: [{ id: 'gate_04', at: [14.5, 14], requiresMeters: 0, mode: 'relay', hint: '上の道から、根の扉をほどく' }],
+    windZones: [{ id: 'gust_01', bounds: [15, 18, 6, 11], dir: [-0.8, -0.2], periodSec: 6, phase: 1.5, strength: 0.35 }],
+    relicsAvailable: ['rainbow_rope', 'echo_piton'], relicPickups: [],
+    records: [
+      { id: 'rec_04', at: [11.375, 14], kind: 'field_note', title: '分岐の節', summary: '540mで岩盤から木質へ遷移。二股の根道は同一の幹基部へ収束する。' },
+      { id: 'rec_04b', at: [20.25, 10.5], kind: 'folk_tale', title: '双子の根', summary: '根が分かれる場所で迷ったら、息の長い方を選べ。木は自分の名を忘れない。' },
+    ],
+    exit: { toLayer: 'loom_05_bark_wall', at: [37.5, 4] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
