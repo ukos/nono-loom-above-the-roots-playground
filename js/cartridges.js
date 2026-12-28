@@ -208,6 +208,50 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_06_hollow', at: [10.25, 3] },
   },
+  loom_06_hollow: {
+    layerId: 'loom_06_hollow', part: 5, name: '第6層：虚の空洞', baseMeters: 690, altitudeMeters: 830, biome: 'hollow',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 20, height: 26 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [2, 24], facing: 'east' },
+    pulse: { periodSec: 7, wet: .4 },
+    fallBack: 13,
+    // 薄い空気。息のゲージが出る。数字は減り方の倍率（上の層ほど大きくする）
+    thin: 1,
+    // 光の差す所。息が早く戻る [x始まり, x終わり, 下, 上, 柱の傾き]
+    lights: [[45, 49.5, 12, 20, -15], [17, 21.5, 47.5, 55, -10], [53, 57.5, 75.5, 83, 12]],
+    ringSec: 10,                          // 響き棚が出ている秒数
+    terrain: {
+      span: [-6, 80],
+      floor: [[-6, 23, 0]],
+      // ring は響き棚。杭の波が組のどれかに届くと、組が順に鳴ってせり出す
+      ledges: [
+        { x0: 24.5, x1: 28, y: 2.5, ring: 'A' }, { x0: 29.5, x1: 33, y: 5, ring: 'A' }, { x0: 34.5, x1: 38, y: 7.5, ring: 'A' }, { x0: 39.5, x1: 43, y: 10, ring: 'A' },
+        { x0: 44.5, x1: 56, y: 12.5 }, { x0: 46, x1: 57, y: 30 }, { x0: 16, x1: 28.4, y: 48 },
+        { x0: 11, x1: 14.5, y: 50.5, ring: 'B' }, { x0: 6, x1: 9.5, y: 53, ring: 'B' }, { x0: 11, x1: 14.5, y: 55.5, ring: 'B' }, { x0: 16, x1: 19.5, y: 58, ring: 'B' },
+        { x0: 21, x1: 33, y: 60.5 }, { x0: 47, x1: 58, y: 76 },
+        { x0: 59.5, x1: 63, y: 78.5, ring: 'C' }, { x0: 64.5, x1: 68, y: 81, ring: 'C' }, { x0: 59.5, x1: 63, y: 83.5, ring: 'C' }, { x0: 54.5, x1: 58, y: 86, ring: 'C' },
+        { x0: 36, x1: 53, y: 88.5 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'anc_c1', at: [9.5, 13.5], surface: 'bark', permanent: true, pulse: true },
+      { id: 'anc_c2', at: [7.65, 11], surface: 'bark', permanent: true, land: [27.2, 48] },
+    ],
+    ropeGates: [{ id: 'gate_06', at: [6, 24], requiresMeters: 0, mode: 'ring', hint: '刻みの前で、杭を打つ' }],
+    windZones: [
+      { id: 'breath_01', bounds: [14.5, 15.5, 15, 21.5], dir: [0, -1], periodSec: 7, duty: .62, strength: 1, up: true },
+      { id: 'breath_02', bounds: [8.75, 10.25, 3.5, 9.5], dir: [0, -1], periodSec: 7, duty: .62, phase: 2, strength: 1, up: true },
+    ],
+    relicsAvailable: ['rainbow_rope', 'echo_piton', 'wind_sail'], relicPickups: [],
+    records: [
+      { id: 'rec_06', at: [13.25, 16.5], kind: 'field_note', title: '壁の刻線', summary: '刻線の寸法は、地下遺構の規格に近い。同じ設計の折り返しか。断定はしない。' },
+      { id: 'rec_06b', at: [7.6, 8.875], kind: 'folk_tale', title: '下の闇', summary: '虚の奥では、下の闇が上を映す。降りた者は、登った者と同じ顔をしている。', hidden: true },
+    ],
+    exit: { toLayer: 'loom_07_branch_crown', at: [10.25, 1.875] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },

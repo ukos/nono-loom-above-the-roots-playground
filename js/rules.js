@@ -16,10 +16,10 @@ export class World {
     this.winds = c.windZones.map(z => ({ ...z, x0: z.bounds[0] * m, x1: (z.bounds[1] + 1) * m, y1: (r0 - z.bounds[2]) * m + 2, y0: (r0 - z.bounds[3]) * m - 2 }));
     this.who = who || c.party.lead; this.k = CAST[this.who]; this.total = c.ropeInHand + this.k.ropeBonusMeters;
     const s = this.toW(c.start.pos);
-    this.p = { x: s.x, y: s.y, vx: 0, vy: 0, face: 1, mode: 'ground', grip: 100, lock: false, hx: s.x, hy: s.y + HAND, walk: 0 };
+    this.p = { x: s.x, y: s.y, vx: 0, vy: 0, face: 1, mode: 'ground', grip: 100, breath: 100, lock: false, hx: s.x, hy: s.y + HAND, walk: 0 };
     this.safe = { ...s }; this.tether = null;           // 手にしている綱 {anchor, len}
     this.left = [];                                      // 掛けたままの綱 {anchor, len}
-    this.bridge = null; this.open = new Set(); this.found = []; this.relics = new Set(); this.shown = new Set(); this.echo = null; this.sel = null; this.cast = null; this.t = 0; this.done = false; this.falls = 0; this.ev = []; this.act = null;
+    this.bridge = null; this.open = new Set(); this.found = []; this.relics = new Set(); this.shown = new Set(); this.echo = null; this.sel = null; this.cast = null; this.t = 0; this.done = false; this.falls = 0; this.ev = []; this.act = null; this.rung = {};   // rung 響き棚の組ごとの {t: 鳴ってからの秒数}
     this.split = 0; this.team = null; this.other = null;   // 0 いっしょ／1 二手に分かれている／2 合流した。other は、もう一方の組 {who, p, safe}
   }
   emit(k, o = {}) { this.ev.push({ k, ...o }); }
@@ -28,8 +28,22 @@ export class World {
   floorSpan(x) { return Math.max(this.solidAt(x - HALF), this.solidAt(x + HALF)); }
   /** 地形に、まだ下りていない跳ね橋を足した高さ */
   solidAt(x) { const f = this.floorAt(x), g = this.c.gates?.find(g => x >= g.from && x < g.to && !this.open.has(g.id)); return g ? f + g.height : f; }
+  /** その足場が、いま乗れる状態か */
+  ledgeOn(l) { return l.ring ? this.ringOut(l) > .6 : !l.gate || this.open.has(l.gate); }
+  /** 響き棚が、どれだけせり出しているか 0〜1。組の中で順に鳴る */
+  ringOut(l) { const r = this.rung[l.ring]; if (!r) return 0; const i = this.c.terrain.ledges.filter(q => q.ring === l.ring).indexOf(l), t = r.t - i * .22, T = this.c.ringSec; return clamp(t / .3, 0, 1) * clamp((T - t) / .35, 0, 1); }
+  ringLeft(g) { const r = this.rung[g]; return r ? Math.max(0, 1 - r.t / this.c.ringSec) : 0; }
+  /** 光の差す所にいるか */
+  inLight(p = this.p) { return !!this.c.lights?.some(l => p.x > l[0] && p.x < l[1] && p.y > l[2] - .6 && p.y < l[3]); }
+  /** 息。動くと減り、止まると戻る。切れると、しばらく重くなる（winded） */
+  breathe(dt, ix, iy) {
+    const p = this.p, q = this.c.thin; if (!q) return; const save = this.k.windResist ** .9; let d = 0;
+    if (p.mode === 'swing') d = p.lock ? 5 : -(1.2 + (iy > 0 ? 8 : 0) + (ix ? 2.6 : 0)) * q / save; else if (p.mode === 'air') d = (p.sail ? -4.5 : 0) * q / save;
+    else if (p.mode === 'ground') { const still = !ix && Math.abs(p.vx) < .6; d = still ? (this.inLight() ? 48 : 22) : -2.6 * q / save; }
+    p.breath = clamp(p.breath + d * dt, 0, 100); if (p.breath <= 0 && !p.winded) { p.winded = true; this.emit('winded'); } if (p.winded && p.breath > 38) p.winded = false;
+  }
   /** 根の足場。feet より下にある、いちばん高い上面 */
-  ledgeAt(x, feet) { let t = -Infinity; for (const l of this.c.terrain.ledges || []) if (x > l.x0 - HALF && x < l.x1 + HALF && l.y <= feet + .05 && l.y > t && (!l.gate || this.open.has(l.gate))) t = l.y; return t; }
+  ledgeAt(x, feet) { let t = -Infinity; for (const l of this.c.terrain.ledges || []) if (x > l.x0 - HALF && x < l.x1 + HALF && l.y <= feet + .05 && l.y > t && this.ledgeOn(l)) t = l.y; return t; }
   /** 足の下にある面（地形か、根の足場） */
   surf(x, feet) { return Math.max(this.floorSpan(x), this.ledgeAt(x, feet)); }
   /** 木の脈。1 なら樹液がにじんでいる */
@@ -52,7 +66,7 @@ export class World {
   holdMax(a) { return a.surface === 'ice' ? a.holdSec * (.6 + .4 * this.k.windResist) : Infinity; }
   nearPickup() { return this.p.mode === 'ground' ? this.pickups.find(r => !this.relics.has(r.id) && Math.abs(r.x - this.p.x) < 1.6 && Math.abs(r.y - this.p.y) < 1.5) : null; }
   /** 響きの波。届いた所の、隠れた支点と記録を見えるようにする */
-  ripple(dt) { const e = this.echo; if (!e) return; e.r += WAVE * dt; for (const o of [...this.anchors, ...this.records]) { const d = dist(e, o); if (this.isHidden(o) && d <= e.r && d <= e.max) { this.shown.add(o.id); e.hits++; this.emit('reply', { o, d }); } } if (e.r >= e.max) { this.emit('quiet', { hits: e.hits }); this.echo = null; } }
+  ripple(dt) { for (const g in this.rung) if ((this.rung[g].t += dt) > this.c.ringSec + 1.4) delete this.rung[g]; const e = this.echo; if (!e) return; for (const l of this.c.terrain.ledges || []) if (l.ring && !this.rung[l.ring]) { const d = Math.hypot(clamp(e.x, l.x0, l.x1) - e.x, l.y - e.y); if (d <= e.r && d <= e.max) { this.rung[l.ring] = { t: 0 }; e.hits++; this.emit('ring', { g: l.ring }); } } e.r += WAVE * dt; for (const o of [...this.anchors, ...this.records]) { const d = dist(e, o); if (this.isHidden(o) && d <= e.r && d <= e.max) { this.shown.add(o.id); e.hits++; this.emit('reply', { o, d }); } } if (e.r >= e.max) { this.emit('quiet', { hits: e.hits }); this.echo = null; } }
   /** 結んだ支点が中継錠なら、合う人かを確かめる */
   relay(a) { const r = this.c.relayLocks.find(r => r.anchorId === a.id); if (!r || this.open.has(r.unlocksGate)) return; const ok = this.who === r.requiresRole; if (ok) this.open.add(r.unlocksGate); if (ok && r.lower) { this.tether = null; this.left = this.left.filter(q => q.anchor !== a); this.left.push({ anchor: a, len: r.lower }); } this.emit('relay', { ok, need: r.requiresRole, id: r.unlocksGate, a }); }
   get locked() { return this.c.relayLocks.filter(r => !this.open.has(r.unlocksGate)); }
@@ -91,7 +105,7 @@ export class World {
   press(k) {
     const p = this.p; if (this.done || p.mode === 'fall' || this.act) return;
     if (k === 'jump') {
-      if (p.mode === 'ground') { p.vy = 8.3; p.mode = 'air'; this.emit('jump'); if (this.tether) this.startSwing(); }
+      if (p.mode === 'ground') { p.vy = 8.3; p.mode = 'air'; if (this.c.thin) p.breath = Math.max(0, p.breath - 3 * this.c.thin / this.k.windResist); this.emit('jump'); if (this.tether) this.startSwing(); }
       else if (p.mode === 'swing') { const v = { x: p.vx, y: p.vy }; this.toAir(); p.vx = v.x * 1.05; p.vy = v.y + 4; this.letGo(); this.emit('jump'); }
       else if (p.mode === 'bridge') { this.toAir(); p.vx = 0; p.vy = 0; }
       else if (this.canSail && (p.sail || p.grip > 4)) { p.sail = !p.sail; this.emit(p.sail ? 'sail' : 'furl'); }
@@ -137,12 +151,13 @@ export class World {
     if (this.act) { this.act.t -= dt; if (this.act.t <= 0) this.act = null; return; } if (this.done) { p.vx = 0; return; }
     if (this.cast) { this.cast.t += dt / this.cast.dur; if (this.cast.t >= 1) { const a = this.cast.a; this.cast = null; this.letGo(); this.left = this.left.filter(r => r.anchor !== a); this.tether = { anchor: a, len: dist(this.hand, a) }; this.sel = null; this.emit('hook', { a }); this.relay(a); if (p.mode === 'air') { const v = [p.vx, p.vy]; this.startSwing();[p.vx, p.vy] = v; } } }
     const hanging = p.mode === 'swing' || p.mode === 'bridge'; p.lock = hanging && !!inp.lock;
-    if (p.mode === 'fall') { p.ft += dt; p.vy -= G * dt; p.y += p.vy * dt; if (p.ft > 1.1) { Object.assign(p, { x: this.safe.x, y: this.safe.y, vx: 0, vy: 0, mode: 'ground', grip: 100 }); this.emit('respawn'); } return; }
+    if (p.mode === 'fall') { p.ft += dt; p.vy -= G * dt; p.y += p.vy * dt; if (p.ft > 1.1) { Object.assign(p, { x: this.safe.x, y: this.safe.y, vx: 0, vy: 0, mode: 'ground', grip: 100, breath: Math.max(p.breath, 50), winded: false }); this.emit('respawn'); } return; }
 
     if (p.mode !== 'air') p.sail = false;
+    this.breathe(dt, ix, iy); const heavy = p.winded ? .55 : 1;
     if (p.mode === 'ground') {
-      p.grip = Math.min(100, p.grip + 45 * dt); const w = this.windAt(p.x, p.y + 1);
-      const v = ix * 5.2 * this.k.moveSpeed; p.vx += (v - p.vx) * Math.min(1, dt * (this.slickAt(p.x) ? 2.8 * this.k.windResist : 14)); if (ix) p.face = ix;
+      p.grip = Math.min(100, p.grip + 45 * (p.winded ? .35 : 1) * dt); const w = this.windAt(p.x, p.y + 1);
+      const v = ix * 5.2 * this.k.moveSpeed * heavy; p.vx += (v - p.vx) * Math.min(1, dt * (this.slickAt(p.x) ? 2.8 * this.k.windResist : 14)); if (ix) p.face = ix;
       const nx = clamp(p.x + (p.vx + w.x * 2 / this.k.windResist) * dt, this.x0 + 9, this.x1 - 9), f = this.floorSpan(nx);
       if (!ix && this.surf(nx, p.y) < p.y - .05) p.vx = 0; else if (f <= p.y + .05) p.x = nx; else p.vx = 0; // 立ち止まっていれば、風や氷では落ちない
       p.walk += Math.abs(p.vx) * dt;
@@ -152,7 +167,7 @@ export class World {
         if (d > REACH || d - this.tether.len > this.inHand || this.blocked(this.hand, this.tether.anchor)) { this.letGo(); this.emit('letgo'); } else this.tether.len = Math.max(1, d);
       } else if (iy > 0 && this.nearBridge() !== null) { this.press('bridge'); return; }
       const g = this.surf(p.x, p.y); if (g < p.y - .05) { p.mode = 'air'; p.vy = 0; if (this.tether) { const vx = p.vx; this.startSwing(); p.vx = vx; } return; }
-      if (this.surf(p.x - 1.1, p.y) === p.y && this.surf(p.x + 1.1, p.y) === p.y) this.safe = { x: p.x, y: p.y };
+      if (this.surf(p.x - 1.1, p.y) === p.y && this.surf(p.x + 1.1, p.y) === p.y && !this.c.terrain.ledges?.some(l => l.ring && l.y === p.y && p.x > l.x0 - HALF && p.x < l.x1 + HALF)) this.safe = { x: p.x, y: p.y };
       if (this.split === 1) this.merge();
       if (!this.locked.length && Math.abs(p.x - this.exit.x) < 1.2 && Math.abs(p.y - this.exit.y) < .5) { this.done = true; p.vx = 0; this.emit('clear'); }
     } else if (p.mode === 'air') {
@@ -170,7 +185,7 @@ export class World {
     if (p.mode !== 'swing' && p.mode !== 'bridge') { p.hx = p.x; p.hy = p.y + HAND; }
   }
   /** 根の足場の端に、横から足がもう少しで届くなら、よじ登る */
-  edge(x, nx, feet) { const l = this.c.terrain.ledges?.find(l => (!l.gate || this.open.has(l.gate)) && l.y - feet > .05 && l.y - feet <= 1.6 && !(x > l.x0 && x < l.x1) && nx > l.x0 - .1 && nx < l.x1 + .1); if (!l) return false; const p = this.p, d = Math.sign(nx - x) || p.face; this.letGo(); p.x = d > 0 ? l.x0 + .5 : l.x1 - .5; p.y = l.y; p.vx = p.vy = 0; p.mode = 'ground'; p.face = d; this.act = { k: 'mantle', t: .28 }; this.emit('mantle'); return true; }
+  edge(x, nx, feet) { const l = this.c.terrain.ledges?.find(l => this.ledgeOn(l) && l.y - feet > .05 && l.y - feet <= 1.6 && !(x > l.x0 && x < l.x1) && nx > l.x0 - .1 && nx < l.x1 + .1); if (!l) return false; const p = this.p, d = Math.sign(nx - x) || p.face; this.letGo(); p.x = d > 0 ? l.x0 + .5 : l.x1 - .5; p.y = l.y; p.vx = p.vy = 0; p.mode = 'ground'; p.face = d; this.act = { k: 'mantle', t: .28 }; this.emit('mantle'); return true; }
   /** 足がもう少しで届く段なら、よじ登る */
   tryMantle(x, feet, lim = 1.5) {
     const p = this.p, dir = Math.sign(x - p.x) || p.face, tx = x + dir * .5, f = Math.max(this.floorSpan(x), this.floorAt(tx)); if (!isFinite(f) || f === 99 || f <= feet || f - feet > lim) return false;
@@ -182,7 +197,7 @@ export class World {
     p.grip -= (p.lock ? .6 : 3.2 + (iy > 0 ? 4 : 0) + w.g * 5 / this.k.windResist) * dt; if (p.grip <= 0) { p.grip = 0; this.toAir(); this.letGo(); this.emit('slip'); return; }
     if (a.surface === 'ice') { const m = this.holdMax(a), was = r.slip || 0; r.slip = was + dt / m; if (was < .5 && r.slip >= .5) this.emit('creak', { a }); if (r.slip >= 1) { const v = [p.vx, p.vy]; this.toAir(); [p.vx, p.vy] = v; this.tether = null; this.emit('iceslip', { a }); return; } }
     if (a.peel) { const was = r.slip || 0; r.slip = Math.max(0, was + (Math.abs(p.vx) > 2.4 ? (Math.abs(p.vx) - 2.2) * .42 : -.12) * dt); if (was < .5 && r.slip >= .5) this.emit('creak', { a }); if (r.slip >= 1) { const v = [p.vx, p.vy]; this.toAir(); [p.vx, p.vy] = v; this.tether = null; this.emit('peel', { a }); return; } }
-    if (iy > 0) r.len = Math.max(1, r.len - 3.2 * dt); if (iy < 0 && r.len < REACH && this.inHand > .1) r.len += 4.2 * dt;
+    if (iy > 0) r.len = Math.max(1, r.len - 3.2 * (p.winded ? .5 : 1) * dt); if (iy < 0 && r.len < REACH && this.inHand > .1) r.len += 4.2 * dt;
     const dx = p.hx - a.x, dy = p.hy - a.y, d = Math.hypot(dx, dy) || 1, tx = -dy / d, ty = dx / d;
     // 振る力は、綱に直角の向きへかける
     const push = ix * 5.5 * (d < 3 ? .4 : 1) * clamp((-dy / d - .25) * 2, 0, 1), wf = (p.lock ? .25 : 1) * 14 / this.k.windResist;
