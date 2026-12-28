@@ -695,7 +695,46 @@ export const CARTRIDGES = {
       { id: 'rec_15c', at: [11, 11.5], kind: 'field_note', title: '五本の線', summary: '柱に、五本の線。野営の跡にあったものと同じ手だ。四本目までは浅く、五本目だけ、途中で止まっている。' },
       { id: 'rec_15d', at: [1.2, 8.25], kind: 'folk_tale', title: '織り場の言い伝え', summary: '空は、織りかけがよい。織り終えた空には、風が吹き、糸は誰のものでもなくなる。' },
     ],
-    exit: { toLayer: null, at: [8.6, 8.25] },
+    exit: { toLayer: 'loom_16_water_mirror', at: [8.6, 8.25] },
+  },
+  // ======== 第三部（地上の旅） ========
+  loom_16_water_mirror: {
+    layerId: 'loom_16_water_mirror', part: 10, name: '第16層：水鏡の里', baseMeters: 620, altitudeMeters: 760, biome: 'paddy',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 42, height: 22 }, metersPerCell: 4,
+    ropeInHand: 30,
+    start: { pos: [1, 18], facing: 'east' },
+    // 編み台と、素材の束。1束で each メートル伸びる
+    braid: { bench: [50, 9], each: 5, strokes: 6, fibre: '麻', bundles: [{ id: 'hemp_a', at: [38, 9], label: '稲架の麻束' }, { id: 'hemp_b', at: [77.6, 20], label: '蔵の麻束' }, { id: 'hemp_c', at: [98, 20], label: '桜の下の麻束' }] },
+    // 水面。needs は、水口を開けるまで乾いている田
+    water: [{ id: 'wa', x0: 9, x1: 27, y: 0 }, { id: 'wb', x0: 61.5, x1: 73, y: 9, needs: 'sluice' }, { id: 'wc', x0: 139, x1: 154.5, y: 9 }],
+    sluice: { id: 'sluice', at: [57.6, 9] },
+    terrain: {
+      span: [-16, 178],
+      floor: [[-16, 30, 0], [30, 92, 9], [132, 158, 9], [158, 178, 24]],
+      ledges: [{ x0: 70, x1: 80, y: 20, t: 3.4 }, { x0: 91, x1: 102, y: 20, t: 4 }],
+      chasm: -34, backdrop: [[-16, 26, -20, -14, 1.4], [-16, 22, -20, -17.5, 2.8], [60, 86, -20, -16, 15], [166, 178, -20, -9, 30]],
+    },
+    // hidden: 'mirror' は、水に映るまで見つからない
+    anchors: [
+      { id: 'm1', at: [7.35, 14.85], surface: 'fibre', permanent: false, hidden: 'mirror', land: [31.5, 9] },
+      { id: 'm2', at: [17.3, 12.1], surface: 'fibre', permanent: false, hidden: 'mirror', land: [71.2, 20] },
+      { id: 's1', at: [21.4, 10.3], surface: 'fibre', permanent: false },
+      { id: 'br_a', at: [22.6, 15.1], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'br_b' },
+      { id: 'br_b', at: [33.4, 15.1], surface: 'timber_post', permanent: true, post: 1, land: [134.8, 9] },
+      { id: 'm3', at: [39.3, 11.1], surface: 'fibre', permanent: false, hidden: 'mirror', land: [159.6, 24] },
+    ], traces: [],
+    ropeGates: [{ id: 'gate_16', at: [22.6, 15.75], requiresMeters: 44, mode: 'bridge', hint: '編み足した綱で、切れた吊り橋を継ぐ' }],
+    windZones: [{ bounds: [33.5, 38.8, 11, 16.2], dir: [-1, 0], strength: .04, periodSec: 7, duty: .48 }],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_16a', at: [1.6, 18], kind: 'field_note', title: '里の水番帳', summary: '「水ハ、入レテ、静マルノヲ待ツ。急グ者ニハ、何モ映ラヌ。」……当番の名が並ぶ中に、三本の線だけの行がある。' },
+      { id: 'rec_16b', at: [13.7, 15.75], kind: 'field_note', title: '古い滑車', summary: '梁に掛かったままの、木の滑車。裏に、三つ編みの形の印。リトの工房の刻印と、位置も深さも同じ。……ただ、工房の名は、どこにも無い。' },
+      { id: 'rec_16c', at: [23.9, 13], kind: 'field_note', title: '橋の普請帳', summary: '「橋ノ綱、短クナレバ編ミ足ス。古イ所モ、捨テズニ使ウ。」……編み手の名の欄は、空いている。' },
+      { id: 'rec_16d', at: [35.9, 15.75], glint: [146.5, 25], hidden: 'mirror', kind: 'folk_tale', title: '池に映る言い伝え', summary: '岩の庇の裏に、逆さに彫られた文字。水に映った時だけ、読める。「虹ノ足ハ、追エバ逃ゲル。逃ゲタ跡ガ、道ニナル。」' },
+    ],
+    exit: { toLayer: null, at: [41.8, 12] },
   },
 };
 export const CAST = {
