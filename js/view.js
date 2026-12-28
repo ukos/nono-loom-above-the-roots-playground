@@ -126,7 +126,7 @@ export class View {
     if (this.sun) this.scene.remove(this.sun, this.sun.target, this.hemi);
     this.vanes = []; this.wheels = []; this.car = null; this.drawbridge = null;
     this.hemi = new THREE.HemisphereLight(L.sky, L.bounce, L.amb); this.sun = new THREE.DirectionalLight(L.sun.color, L.sun.power); this.sd = new V3(...L.sun.dir).normalize(); const c = this.sun.shadow.camera; Object.assign(c, { left: -24, right: 24, top: 20, bottom: -20, near: 5, far: 110 }); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .06; this.scene.add(this.hemi, this.sun, this.sun.target);
-    this.vista(); this.terrain(); this[L.props](); this.rings(); if (L.snow) this.waves(); this.plants(); this.clouds(); this.streaks(); this.ropes = Array.from({ length: 6 }, () => this.ropeMesh()); this.actor();
+    this.vista(); this.terrain(); this[L.props](); this.rings(); if (L.snow) this.waves(); this.plants(); this.clouds(); this.streaks(); this.ropes = Array.from({ length: 6 }, () => this.ropeMesh()); this.actor(); this.camp(); this.shot = null; this.cast3 = [];
   }
   vista() { const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.tex.vista }, o: { value: new THREE.Vector4() }, c: { value: new THREE.Color(this.L.mist) }, tn: { value: new V3(...(this.L.tint || [1, 1, 1])) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy*2.,.999,1.);}', fragmentShader: `uniform sampler2D t;uniform vec4 o;uniform vec3 c,tn;varying vec2 u;void main(){vec3 k=texture2D(t,o.xy+u*o.zw).rgb;float h=smoothstep(.42,.0,u.y);k=pow(k,vec3(.86))*vec3(1.08,1.06,1.02)*tn;k=mix(k,c,.10+h*.5);gl_FragColor=vec4(k,1.);\n#include <colorspace_fragment>\n}` }); const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); q.frustumCulled = false; q.renderOrder = -100; this.back = q; this.add(q); }
   /** 支点の輪（どの層も共通） */
@@ -299,6 +299,27 @@ export class View {
     this.man = new THREE.Mesh(g, m); this.man.castShadow = this.man.receiveShadow = true; this.man.renderOrder = 2; this.man.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex.rito, alphaTest: .5 }); this.add(this.man); this.setMan(this.w.who);
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const ct = new THREE.CanvasTexture(c); this.blob = [[1.0, .42, .75], [1.8, .9, .42]].map(([w, d, o]) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); b.rotation.x = -Math.PI / 2; b.renderOrder = 1; b.userData.o = o; this.add(b); return b; });
   }
+  // ---------- 会話の場面：3人を同じ立体の場面に立たせる ----------
+  static PARTS = ['man', 'manMat', 'mu', 'blob', 'sp1', 'manId'];
+  /** 焚き火。薪と、ゆれる炎と、地面の照り */
+  camp() {
+    const g = this.fire = new THREE.Group(); const up = this.root; this.root = g; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + .3; this.bm(Math.cos(a) * .5, .06, Math.sin(a) * .34, -Math.cos(a) * .06, .42, 0, .11); } for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; this.rock(Math.cos(a) * .72, .06, Math.sin(a) * .5, .17, .13, .15, 140 + i); } this.root = up;
+    const f = this.flame = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, n: { value: this.tex.noise } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float t;uniform sampler2D n;varying vec2 u;void main(){float a=texture2D(n,vec2(u.x*.35,u.y*.28-t*.42)).r,b=texture2D(n,vec2(u.x*.8+.3,u.y*.5-t*.75)).g;float x=abs(u.x-.5+(a-.5)*.42*u.y)*2.;float w=(1.-u.y)*.72*smoothstep(0.,.16,u.y);float k=smoothstep(w,w*.25,x+(b-.5)*.34);k*=smoothstep(1.,.55,u.y);vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.86,.42),smoothstep(.15,.85,k*(1.15-u.y)));gl_FragColor=vec4(c*k*1.25,k);}` });
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.7), f); fl.position.set(0, .86, .12); fl.renderOrder = 4; g.add(fl);
+    const glow = (w, h, y, z, o, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.dot(), color: 0xff9a45, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(0, y, z); m.rotation.x = rx; m.renderOrder = 3; m.userData.o = o; g.add(m); return m; }; this.glows = [glow(5.6, 3, .07, .1, .5, -Math.PI / 2), glow(3.4, 3.2, .9, -.4, .3, 0)]; g.visible = false; this.root.add(g);
+  }
+  /** 並べる人を決める。list: [{ id, x, y, anim, left }] */
+  stage(list, fire, shot) {
+    const P = View.PARTS, keep = P.map(k => this[k]); this.extra ||= {}; if (this.extraRoot !== this.root) { this.extra = {}; this.extraRoot = this.root; }
+    for (const c of list) if (!this.extra[c.id]) { this.actor(); this.setMan(c.id); this.extra[c.id] = P.map(k => this[k]); }
+    P.forEach((k, i) => this[k] = keep[i]); for (const id in this.extra) { this.extra[id][0].visible = false; this.extra[id][3].forEach(b => b.visible = false); }
+    this.cast3 = list; this.shot = shot; this.fire.visible = !!fire; if (fire) this.fire.position.set(fire[0], fire[1], .15); if (shot) { this.cx = shot.x; this.cy = shot.y; this.cz = shot.z; }
+  }
+  drawCast(dt) {
+    const T = this.time, P = View.PARTS, keep = P.map(k => this[k]); if (this.fire.visible) { this.flame.uniforms.t.value = T; const k = .85 + Math.sin(T * 9) * .06 + Math.sin(T * 23) * .05; this.glows.forEach(g => g.material.opacity = g.userData.o * k); }
+    this.man.visible = false; this.blob.forEach(b => b.visible = false);
+    this.cast3.forEach((c, i) => { P.forEach((k, j) => this[k] = this.extra[c.id][j]); this.man.visible = true; this.mu.uFeet.value = 1; if (this.fire.visible) this.manMat.color.setRGB(1.08, .98, .88); else this.manMat.color.setRGB(1, 1, 1); this.pose(c.anim || 'idle', T * 3.4 + i * 1.7, c.x, c.y, !!c.left); this.man.position.z = c.z || .1; for (const b of this.blob) { b.visible = true; b.position.set(c.x, c.y + .06, (c.z || .1) + .04); b.material.opacity = b.userData.o; } }); P.forEach((k, j) => this[k] = keep[j]);
+  }
   setMan(id) { this.sp1 = SPRITES[id]; this.manId = id; this.manMat.map = this.man.customDepthMaterial.map = this.tex[id]; this.mu.tNm.value = this.tex[id + '_n']; this.mu.uPx.value.set(1 / this.sp1.w, 1 / this.sp1.h); }
   /** 動きの名前と番号から、絵の1コマを板に貼る。ox, oy は基準点（足の裏か、握った手）を置く場所 */
   pose(name, i, ox, oy, flip, rot = 0) {
@@ -337,6 +358,7 @@ export class View {
     // カメラ
     const hang = p.mode === 'swing' || p.mode === 'bridge'; let tx = p.x + p.face * 2.2, ty = Math.max(p.y, w.safe.y - 7) + 3.1, tz = 26; if (hang) { tz = p.mode === 'bridge' ? 37 : 35; if (p.mode === 'swing') { const a = w.tether.anchor; tx = lerp(p.x, a.x, .45) + 1; ty = lerp(p.y, a.y, .4) + 1; } else tx = p.x + 2; } if (p.mode === 'fall') { tx = this.cx; ty = this.cy; tz = this.cz; }
     if (this.look && (this.look.t -= dt) > 0 && p.mode === 'ground') { const o = this.look; tx = lerp(p.x, o.x, .5); ty = lerp(p.y + 1, o.y, .5); tz = clamp(Math.abs(o.y - p.y) * 2.5 + 8, 26, 48); }
+    if (this.shot) { const s = this.shot; s.t = (s.t || 0) + dt; tx = s.x + (s.dx || 0) * s.t; ty = s.y + (s.dy || 0) * s.t; tz = s.z; }
     if (title) { tx = 14; ty = 4; tz = 32; } const k = 1 - Math.exp(-dt * (p.mode === 'air' ? 4 : 2.6)); this.cx += (tx - this.cx) * k; this.cy += (ty - this.cy) * k; this.cz += (tz - this.cz) * (1 - Math.exp(-dt * 1.6)); this.cam.position.set(this.cx, this.cy + 2.6, this.cz); this.cam.lookAt(this.cx, this.cy, 0); this.cam.updateMatrixWorld();
     this.sun.target.position.set(Math.round(this.cx / 2) * 2, Math.round(this.cy / 2) * 2, -3); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd, 55);
     { const as = this.W / this.H, va = 2048 / 526, h = .88, wd = Math.min(1, h * as / va), u = (1 - wd) * lerp(.34, .98, clamp((this.cx - 4) / 96, 0, 1)), v = clamp(.02 + (this.cy) / 32 * .1, 0, .12); this.back.material.uniforms.o.value.set(u, v, wd, h); }
@@ -356,7 +378,7 @@ export class View {
     if (w.bridge) { const u = clamp((w.t - w.bridge.born) / .45, 0, 1), P = []; for (let i = 0; i <= 20; i++) { const q = w.bridgePoint(i / 20); let s = 0; if (p.mode === 'bridge') { const e = Math.abs(i / 20 - p.bt); s = Math.max(0, .35 - e) * .5; } P.push([q.x, q.y - s * 0 + Math.sin(T * 6 + i) * .05 * this.gs]); } this.setRope(this.ropes[n++], P, u); }
     if (w.cast) { const c = w.cast, u = Math.min(1, c.t), q = { x: lerp(ph.x, c.a.x, u), y: lerp(ph.y, c.a.y, u) + Math.sin(u * 3.14) * .8 }; this.setRope(this.ropes[n++], line(ph, q, Math.hypot(q.x - ph.x, q.y - ph.y) * 1.03)); }
     while (n < 6) this.setRope(this.ropes[n++], null);
-    this.echoDraw(dt); this.drawMan(dt); this.r.render(this.scene, this.cam);
+    this.echoDraw(dt); if (this.shot) this.drawCast(dt); else this.drawMan(dt); this.r.render(this.scene, this.cam);
   }
   /** 遅い端末では、描く細かさを段階的に下げる */
   pace(ms) { this.slow = lerp(this.slow || ms, ms, .04); if (this.slow > 30 && this.scale > .55 && this.time > (this.nx || 3)) { this.scale -= .15; this.nx = this.time + 3; this.resize(this.W, this.H, this.dpr); } }
