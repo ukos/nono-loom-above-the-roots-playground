@@ -770,7 +770,47 @@ export const CARTRIDGES = {
       { id: 'rec_17c', at: [25.4, 18.75], flank: 1, kind: 'field_note', title: '雪から出た滑車', summary: '解けかけた雪の下に、木の滑車がひとつ。裏に、三つ編みの印。……縄の溝の片側だけが、深く減っている。同じ側へ、何度も滑った跡だ。' },
       { id: 'rec_17d', at: [33.6, 10.5], flank: -1, kind: 'folk_tale', title: '小屋番の言い伝え', summary: '向かいの峰へ、綱を張った者がいた。渡り終えると、綱はほどいて持って行った。「残セバ、次ノ者ガ編マナクナル」と。' },
     ],
-    exit: { toLayer: null, at: [53, 14.5] },
+    exit: { toLayer: 'loom_18_brocade_cirque', at: [53, 14.5] },
+  },
+  loom_18_brocade_cirque: {
+    layerId: 'loom_18_brocade_cirque', part: 10, name: '第18層：錦のカール', baseMeters: 1240, altitudeMeters: 1860, biome: 'cirque',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 66, height: 24 }, metersPerCell: 4,
+    ropeInHand: 60,
+    start: { pos: [1, 20], facing: 'east' },
+    // balance が空でも、仲間を残して離れて動ける（第14層と同じ仕組み）
+    balance: [],
+    // ガレ場。乗った重さが石の hold をこえると、すぐ崩れる。hold 以内でも、old でない石は、止まっているとずり落ちる。lines の綱を張ると、その間の石は落ち着く
+    screes: [[34, 47, 0, 2], [100, 124, 16, 22], [150, 186, 22, 27], [206, 226, 27, 27]],
+    lines: [
+      { id: 'g1', a: [32.6, 0], b: [48.4, 2], cost: 17 },
+      { id: 'g2', a: [98.6, 16], b: [125.5, 22], cost: 28 },
+      { id: 'g3', a: [148.6, 22], b: [187.4, 27], cost: 73, twice: 1 },
+    ],
+    braid: { bench: [137, 22], each: 5, strokes: 6, fibre: '麻', bundles: [{ id: 'hemp_a', at: [60, 2], label: '木の下の麻束' }, { id: 'hemp_b', at: [112.6, 19], label: '離れ岩の麻束' }, { id: 'hemp_c', at: [146.4, 31], label: '岩棚の麻束' }] },
+    terrain: {
+      span: [-16, 270],
+      floor: [[-16, 34, 0], [47, 72, 2], [72, 100, 16], [110, 115, 19], [124, 150, 22], [186, 206, 27], [226, 232, 27], [232, 270, 39]],
+      ledges: [{ x0: 141, x1: 149, y: 31, t: 3 }, { x0: 198.5, x1: 205, y: 33, t: 2.4 }, { x0: 200, x1: 205, y: 39, t: 2.4 }, { x0: 226, x1: 232, y: 33, t: 2.4 }, { x0: 226, x1: 233, y: 39, t: 2.4 },
+        { x0: 35.45, x1: 37.35, y: 0.5, t: 1.6, scree: 'g1', hold: 1 }, { x0: 38.45, x1: 40.35, y: 0.9, t: 1.6, scree: 'g1', hold: 1 }, { x0: 41.45, x1: 43.35, y: 1.4, t: 1.6, scree: 'g1', hold: 1 }, { x0: 44.25, x1: 46.15, y: 1.8, t: 1.6, scree: 'g1', hold: 1 }, { x0: 101.05, x1: 102.95, y: 16.9, t: 1.6, scree: 'g2', hold: 1 }, { x0: 103.95, x1: 105.85, y: 17.7, t: 1.6, scree: 'g2', hold: 1 }, { x0: 106.85, x1: 108.75, y: 18.5, t: 1.6, scree: 'g2', hold: 1 }, { x0: 116.15, x1: 118.05, y: 19.8, t: 1.6, scree: 'g2', hold: 1 }, { x0: 119.05, x1: 120.95, y: 20.6, t: 1.6, scree: 'g2', hold: 1 }, { x0: 121.75, x1: 123.65, y: 21.4, t: 1.6, scree: 'g2', hold: 1 }, { x0: 151.25, x1: 153.15, y: 22.4, t: 1.6, scree: 'g3', hold: 1 }, { x0: 154.40, x1: 156.30, y: 22.82, t: 1.6, scree: 'g3', hold: 1 }, { x0: 157.55, x1: 159.45, y: 23.24, t: 1.6, scree: 'g3', hold: 1 }, { x0: 160.70, x1: 162.60, y: 23.66, t: 1.6, scree: 'g3', hold: 1 }, { x0: 163.85, x1: 165.75, y: 24.08, t: 1.6, scree: 'g3', hold: 1 }, { x0: 167.00, x1: 168.90, y: 24.5, t: 1.6, scree: 'g3', hold: 1 }, { x0: 170.15, x1: 172.05, y: 24.92, t: 1.6, scree: 'g3', hold: 1 }, { x0: 173.30, x1: 175.20, y: 25.34, t: 1.6, scree: 'g3', hold: 1 }, { x0: 176.45, x1: 178.35, y: 25.76, t: 1.6, scree: 'g3', hold: 1 }, { x0: 179.60, x1: 181.50, y: 26.18, t: 1.6, scree: 'g3', hold: 1 }, { x0: 182.75, x1: 184.65, y: 26.6, t: 1.6, scree: 'g3', hold: 1 }, { x0: 207.90, x1: 210.50, y: 27, t: 1.6, scree: 'low', hold: 3, old: 1 }, { x0: 212.30, x1: 214.90, y: 27, t: 1.6, scree: 'low', hold: 3, old: 1 }, { x0: 216.70, x1: 219.30, y: 27, t: 1.6, scree: 'low', hold: 3, old: 1 }, { x0: 221.10, x1: 223.70, y: 27, t: 1.6, scree: 'low', hold: 3, old: 1 }, { x0: 207.45, x1: 209.15, y: 33, t: 1.6, scree: 'mid', hold: 2, old: 1 }, { x0: 210.75, x1: 212.45, y: 33, t: 1.6, scree: 'mid', hold: 2, old: 1 }, { x0: 214.05, x1: 215.75, y: 33, t: 1.6, scree: 'mid', hold: 2, old: 1 }, { x0: 217.35, x1: 219.05, y: 33, t: 1.6, scree: 'mid', hold: 2, old: 1 }, { x0: 220.65, x1: 222.35, y: 33, t: 1.6, scree: 'mid', hold: 2, old: 1 }, { x0: 223.55, x1: 225.25, y: 33, t: 1.6, scree: 'mid', hold: 2, old: 1 }, { x0: 206.83, x1: 207.97, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }, { x0: 209.53, x1: 210.67, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }, { x0: 212.23, x1: 213.38, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }, { x0: 214.93, x1: 216.07, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }, { x0: 217.62, x1: 218.77, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }, { x0: 220.33, x1: 221.47, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }, { x0: 223.03, x1: 224.17, y: 39, t: 1.6, scree: 'high', hold: 1, old: 1 }],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'k1', at: [17.55, 15.3], surface: 'fibre', permanent: false, land: [73.6, 16] },
+      { id: 'k2', at: [34.8, 11.6], surface: 'fibre', permanent: false, land: [142.4, 31] },
+      { id: 'k3', at: [49.25, 11.1], surface: 'fibre', permanent: false, land: [200, 33] },
+      { id: 'k4', at: [49.65, 9.6], surface: 'fibre', permanent: false, land: [201.4, 39] },
+    ], traces: [],
+    ropeGates: [], windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_18a', at: [3.4, 20], kind: 'field_note', title: '谷の番人の札', summary: '「落チタ石ハ、マタ下デ道ニナル。急ガズ、軽イ者カラ行ケ。」……板の裏に、三本の線。' },
+      { id: 'rec_18b', at: [32.4, 14.5], kind: 'field_note', title: '岩小屋の石組み', summary: '大岩の下に、石を積んで風をよけた跡。寝床は三つ。……いちばん小さい寝床だけ、入口から遠い、暖かい側にある。' },
+      { id: 'rec_18c', at: [48.2, 13.25], kind: 'field_note', title: '三通りの足あと', summary: '崩れずに残った足場が、三列。石の大きさも、間の広さも、列ごとに違う。……一人の足では、こうは残らない。' },
+      { id: 'rec_18d', at: [60, 10.25], kind: 'folk_tale', title: '峠の言い伝え', summary: '山は、葉を落としてから雪を待つ。身を軽くした者だけが、冬の刃を渡れる。' },
+    ],
+    exit: { toLayer: null, at: [63.5, 10.25] },
   },
 };
 export const CAST = {
