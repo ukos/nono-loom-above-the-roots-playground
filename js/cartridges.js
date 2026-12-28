@@ -2,7 +2,7 @@
 // マスから世界座標へ: x = 列×metersPerCell、y = (start の行 − 行)×metersPerCell
 export const CARTRIDGES = {
   loom_01_foothills: {
-    layerId: 'loom_01_foothills', part: 4, name: '第1層：麓の観測跡', altitudeMeters: 120, biome: 'alpine_foothills',
+    layerId: 'loom_01_foothills', part: 4, name: '第1層：麓の観測跡', baseMeters: 0, altitudeMeters: 120, biome: 'alpine_foothills',
     party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
     relayLocks: [],
     grid: { width: 26, height: 16 }, metersPerCell: 4,
@@ -40,7 +40,7 @@ export const CARTRIDGES = {
     exit: { toLayer: 'loom_02_mist_ridge', at: [24, 3] },
   },
   loom_02_mist_ridge: {
-    layerId: 'loom_02_mist_ridge', part: 4, name: '第2層：霧の岩稜', altitudeMeters: 260, biome: 'alpine_ridge',
+    layerId: 'loom_02_mist_ridge', part: 4, name: '第2層：霧の岩稜', baseMeters: 120, altitudeMeters: 260, biome: 'alpine_ridge',
     party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
     // 出口の跳ね橋は、nono が anc_03 に綱を掛けると下りる
     relayLocks: [{ id: 'relay_ridge_01', requiresRole: 'nono', anchorId: 'anc_03', unlocksGate: 'gate_upper_exit' }],
@@ -79,7 +79,7 @@ export const CARTRIDGES = {
     exit: { toLayer: 'loom_03_ice_terraces', at: [27.5, 7] },
   },
   loom_03_ice_terraces: {
-    layerId: 'loom_03_ice_terraces', part: 4, name: '第3層：氷の棚田', altitudeMeters: 400, biome: 'ice_terraces',
+    layerId: 'loom_03_ice_terraces', part: 4, name: '第3層：氷の棚田', baseMeters: 260, altitudeMeters: 400, biome: 'ice_terraces',
     party: { lead: 'yui', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
     relayLocks: [],
     grid: { width: 30, height: 18 }, metersPerCell: 4,
@@ -116,7 +116,7 @@ export const CARTRIDGES = {
     exit: { toLayer: 'loom_04_root_corridor', at: [28, 4] },
   },
   loom_04_root_corridor: {
-    layerId: 'loom_04_root_corridor', part: 4, name: '第4層：根の回廊', altitudeMeters: 540, biome: 'root_corridor',
+    layerId: 'loom_04_root_corridor', part: 4, name: '第4層：根の回廊', baseMeters: 400, altitudeMeters: 540, biome: 'root_corridor',
     party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
     // 分岐で二手に分かれる。下＝岩の道（リト・ユイ）、上＝根の道（nono）
     split: { at: [12, 14], high: ['nono'], low: ['rito', 'yui'], start: [53, 14], join: [101, 111, 14] },
@@ -164,6 +164,49 @@ export const CARTRIDGES = {
       { id: 'rec_04b', at: [20.25, 10.5], kind: 'folk_tale', title: '双子の根', summary: '根が分かれる場所で迷ったら、息の長い方を選べ。木は自分の名を忘れない。' },
     ],
     exit: { toLayer: 'loom_05_bark_wall', at: [37.5, 4] },
+  },
+  // 縦の層。at の行は24段目が地面（y=0）、1段＝4m
+  loom_05_bark_wall: {
+    layerId: 'loom_05_bark_wall', part: 5, name: '第5層：樹皮の縦壁', baseMeters: 540, altitudeMeters: 690, biome: 'bark_wall',
+    party: { lead: 'nono', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 24, height: 26 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [1, 24], facing: 'east' },
+    pulse: { periodSec: 7, wet: .4 },
+    fallBack: 13,                         // 最後に立った棚からこれだけ落ちたら、その棚へ戻す
+    terrain: {
+      span: [-16, 98],
+      floor: [[-16, 16, 0]],
+      // 幹から張り出した棚
+      ledges: [{ x0: 19, x1: 29, y: 22 }, { x0: 26.6, x1: 37, y: 32 }, { x0: 48, x1: 59, y: 29 }, { x0: 69, x1: 79, y: 46 }, { x0: 45.5, x1: 57, y: 62 }, { x0: 23, x1: 33.5, y: 74 }, { x0: 27.6, x1: 47, y: 84 }],
+      chasm: -34,
+      backdrop: [[-16, -6, -20, -9, 9], [-16, -9, -20, 0, 8]],
+    },
+    // peel は、横へ揺らすと剥がれる樹皮の節。真下から掛けて、まっすぐ登る
+    anchors: [
+      { id: 'anc_a1', at: [3.75, 20.75], surface: 'bark', permanent: true },
+      { id: 'anc_a2', at: [4.4, 17.5], surface: 'bark', permanent: true, land: [20.4, 22] },
+      { id: 'anc_b1', at: [6.3, 15.125], surface: 'bark', permanent: true, peel: true, land: [27.8, 32] },
+      { id: 'anc_d1', at: [16, 9.5], surface: 'bark', permanent: true, pulse: true },
+      { id: 'anc_d2', at: [14.6, 7.5], surface: 'bark', permanent: true, land: [56, 62] },
+      { id: 'anc_e1', at: [6.55, 2.125], surface: 'bark', permanent: true, peel: true, land: [28.8, 84] },
+    ],
+    ropeGates: [{ id: 'gate_05', at: [12, 16], requiresMeters: 0, mode: 'sail', hint: '木の吐く息に、帆を張る' }],
+    // up は昇る風。duty は、吹いている時間の割合
+    windZones: [
+      { id: 'breath_01', bounds: [15, 16.25, 11, 17], dir: [0, -1], periodSec: 7, duty: .62, strength: 1, up: true },
+      { id: 'breath_02', bounds: [8.375, 10.25, 3.5, 9.5], dir: [0, -1], periodSec: 7, duty: .62, phase: 3, strength: 1, up: true },
+      { id: 'gust_01', bounds: [4.5, 7, 16, 18], dir: [1, -0.1], periodSec: 7, phase: 1, strength: 0.22 },
+      { id: 'gust_02', bounds: [5, 7, 3, 5.5], dir: [-1, -0.1], periodSec: 6, strength: 0.26 },
+    ],
+    relicsAvailable: ['rainbow_rope', 'echo_piton', 'wind_sail'],
+    relicPickups: [{ id: 'wind_sail', at: [8.5, 16], label: '風張りの帆' }],
+    records: [
+      { id: 'rec_05', at: [7.6, 16], kind: 'field_note', title: '皮目の測り', summary: '亀裂の深さは60cm。繊維は縦に通り、横へ引く力に弱い。' },
+      { id: 'rec_05b', at: [19, 12.5], kind: 'folk_tale', title: '縦の皮', summary: '縦の皮を剥がさぬ者だけが、上へ届く。木は、静かに登る者を落とさない。' },
+    ],
+    exit: { toLayer: 'loom_06_hollow', at: [10.25, 3] },
   },
 };
 export const CAST = {
