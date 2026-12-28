@@ -50,6 +50,12 @@ const LOOK = {
     sun: { color: 0xffe3b0, power: 3.3, dir: [.58, .66, .56] }, sky: 0xd6e8f6, bounce: 0x93a060, amb: 2.0, vista: 'vista.jpg',
     props: 'crown', pines: 0, grass: 1500, haze: 8, bark: 1, tall: 1, crown: 1, breath: 1, tint: [.96, 1.04, 1.12], frost: 120, motes: { color: 0xfff2bc, size: .13, fall: .014 },
   },
+  // 霜の樹冠：雲のずっと上。濃い空と、白く凍った枝
+  frost: {
+    top: [1.0, 1.05, 1.14], side: [1.06, 1.14, 1.28], dirt: [.6, .68, .76], mist: 0xb4cbe6, fog: [50, 190],
+    sun: { color: 0xffe2bc, power: 3.2, dir: [.62, .5, .58] }, sky: 0xb9d4f8, bounce: 0x8fa6cc, amb: 1.75, vista: 'vista.jpg',
+    props: 'frostCrown', pines: 0, grass: 0, haze: 6, bark: 1, snow: 1, tall: 1, crown: 1, trunkX: 78, breath: 1, tint: [.62, .82, 1.28], frost: 300, motes: { color: 0xffffff, size: .11, fall: .02 },
+  },
 };
 export class View {
   constructor(canvas) {
@@ -117,7 +123,7 @@ export class View {
         ${L.snow ? `// 雪：上を向いた面。氷：滑る床と、その段の側面
         vec3 V=normalize(cameraPosition-vP);
         if(g>.01){vec3 t=vec3(.80,.88,.98)*(.86+n1.r*.2+(n2.b-.5)*.06)*cT;float path=smoothstep(1.2,.3,abs(vP.z-.1+(n1.r-.5)*1.5))*step(.8,N.y);t=mix(t,t*vec3(.80,.87,.95),path*smoothstep(.35,.6,n2.b*.5+n1.r*.6)*.6);col+=g*t;}
-        float ic=smoothstep(.35,.65,vI+(n1.r-.5)*.5);
+        float ic=${L.bark ? '0.' : 'smoothstep(.35,.65,vI+(n1.r-.5)*.5)'};
         if(ic>.01){float up=smoothstep(.5,.9,N.y),u=vP.x+vP.z*.8;
           float fold=texture2D(tN,vec2(u*.30,vP.y*.035)).r,fine=texture2D(tN,vec2(u*.95,vP.y*.06+.4)).g;
           vec3 wall=mix(vec3(.16,.40,.60),vec3(.72,.90,1.02),smoothstep(.22,.78,fold*.7+fine*.45));wall*=.82+.3*smoothstep(-.4,1.,N.y);
@@ -135,7 +141,7 @@ export class View {
           float plate=f1*.45+f2*.35+f3*.2,lum=dot(ph,vec3(.4,.4,.2));
           vec3 b=mix(vec3(.17,.105,.065),vec3(.50,.355,.235),smoothstep(.22,.72,plate*.62+lum*.62));
           float crack=smoothstep(.055,.0,abs(f2-.47))*.6+smoothstep(.035,.0,abs(f1-.5))*.7;b*=1.-clamp(crack,0.,1.)*.62;b*=.80+f3*.42;
-          float moss=smoothstep(.52,.74,n1.g*.55+n2.r*.35+max(N.y,0.)*.3);b=mix(b,vec3(.20,.27,.10)*(.6+lum),moss*.6);
+          float moss=smoothstep(.52,.74,n1.g*.55+n2.r*.35+max(N.y,0.)*.3);${L.snow ? 'b=mix(b,vec3(dot(b,vec3(.34,.45,.21)))*vec3(1.02,1.04,1.12),.58);b=mix(b,vec3(.62,.72,.84)*(.6+lum),moss*.55);' : 'b=mix(b,vec3(.20,.27,.10)*(.6+lum),moss*.6);'}
           col=mix(col,b*vec3(1.22,1.10,1.02),bk*(1.-g*.85));
           float vein=smoothstep(.026,.0,abs(f1-.5))*smoothstep(.42,.6,n2.g);glow=vec3(1.,.50,.10)*vein*bk*(1.-g)*uSap*1.3;}` : ''}
         if(g>.01&&${L.snow ? 'false' : 'true'}){vec3 t=textureGrad(tG,vP.xz*.24,px*.24,py*.24).rgb;t*=(.72+n1.r*.75)*cT;t=mix(t,t*vec3(1.35,1.12,.6),smoothstep(.45,.8,n1.g)*.6);
@@ -158,7 +164,7 @@ export class View {
   build(world) {
     this.w = world; if (this.root) this.scene.remove(this.root); this.root = new THREE.Group(); this.scene.add(this.root); seed = 7; const L = this.L = LOOK[world.c.biome];
     this.scene.background = new THREE.Color(L.mist); this.scene.fog = new THREE.Fog(L.mist, ...L.fog);
-    this.U = { t: { value: 0 }, g: { value: 0 } }; this.my = { value: 0 }; this.sapU = { value: 0 }; this.sdv = new V3(...L.sun.dir).normalize(); this.iceM = L.snow || L.bark ? this.rockMat(L, false, 1) : null; this.door = this.span = this.hollow = this.knots = this.sailM = this.columns = this.puffs = this.plates = this.slabs = this.past = null; this.pitId = 'echo_piton'; this.follow = L.follow ? this.floorLine() : null; this.pit = null; this.wave = []; this.frost = null; this.mat = this.rockMat(L, true); this.mat2 = this.rockMat(L, false); this.matS = this.rockMat({ ...L, side: [1.75, 1.62, 1.38], top: [1.3, 1.25, 1] }, false);
+    this.U = { t: { value: 0 }, g: { value: 0 } }; this.my = { value: 0 }; this.sapU = { value: 0 }; this.sdv = new V3(...L.sun.dir).normalize(); this.iceM = L.snow || L.bark ? this.rockMat(L, false, 1) : null; this.door = this.span = this.hollow = this.knots = this.sailM = this.columns = this.puffs = this.plates = this.slabs = this.past = this.sea = this.frail = null; this.pitId = 'echo_piton'; this.follow = L.follow ? this.floorLine() : null; this.pit = null; this.wave = []; this.frost = null; this.mat = this.rockMat(L, true); this.mat2 = this.rockMat(L, false); this.matS = this.rockMat({ ...L, side: [1.75, 1.62, 1.38], top: [1.3, 1.25, 1] }, false);
     this.wood = new THREE.MeshLambertMaterial({ map: this.tex.wood, color: 0xd8c7ae }); this.iron = new THREE.MeshLambertMaterial({ color: 0x4a4038 }); this.rust = new THREE.MeshLambertMaterial({ map: this.tex.rock, color: 0xb0714a });
     if (this.sun) this.scene.remove(this.sun, this.sun.target, this.hemi);
     this.vanes = []; this.wheels = []; this.car = null; this.drawbridge = null;
@@ -313,7 +319,7 @@ export class View {
   }
   // ---------- 第5層：樹皮の縦壁 ----------
   /** 幹の正面の奥行き。中ほどは平らで、両端は奥へ回り込む */
-  trunkZ(x) { if (this.L.crown) return -20 + Math.sqrt(Math.max(0, 196 - (x - 30) ** 2)); if (this.L.inner) { const t = Math.abs((x - 37) / 40); return Math.min(3.5, -13 + 13.5 * t ** 3.4); } const t = Math.min(1, Math.abs((x - 44) / 40)); return -4 - 32 * (1 - (1 - t ** 5) ** .2); }
+  trunkZ(x) { if (this.L.crown) return -20 + Math.sqrt(Math.max(0, 196 - (x - (this.L.trunkX ?? 30)) ** 2)); if (this.L.inner) { const t = Math.abs((x - 37) / 40); return Math.min(3.5, -13 + 13.5 * t ** 3.4); } const t = Math.min(1, Math.abs((x - 44) / 40)); return -4 - 32 * (1 - (1 - t ** 5) ** .2); }
   /** 幹から張り出した棚。fungus なら茸、そうでなければ木の瘤 */
   shelf(x0, x1, y, fungus, sd) {
     const c = (x0 + x1) / 2, a = (x1 - x0) / 2 + .25, zb = this.trunkZ(c) - 1.5, D = 1.55 - zb, N = 60, P = [], C = [], I = [], k = [[0, 0], [.35, 0], [.62, 0], [.82, 0], [.94, .0], [1, -.12], [1.01, -.32], [.97, -.5], [.8, -.75], [.55, -1.35], [.25, -2.3], [0, -3]];
@@ -397,8 +403,8 @@ export class View {
   leafGeo() { const g = new THREE.PlaneGeometry(.62, 1, 2, 3); g.translate(0, .5, 0); const p = g.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const h = p.getY(i), x = p.getX(i); p.setX(i, x * Math.sin(Math.min(1, h * .92 + .07) * Math.PI) ** .7); p.setZ(i, Math.abs(x) * .45 - h * h * .28); const v = x ? 1 : .72; C.push(v, v, v); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; }
   /** 葉の束をまとめて植える。L: [x, y, z, 大きさ, 色の組]。風と時間でゆれる */
   leaves(L, parent) {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), U = this.U; m.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uG = U.g; s.vertexShader = 'uniform float uT,uG;varying float vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 q0=instanceMatrix*vec4(0.,0.,0.,1.);float k=position.y*(sin(uT*1.7+q0.x*.9+q0.y*.7)*.10+sin(uT*4.3+q0.x*3.)*.04*(1.+uG*5.)+uG*.3);transformed.x+=k;transformed.z+=k*.5;vL=position.y;'); s.fragmentShader = 'varying float vL;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*vec3(.34,.36,.10)*(.35+vL*.8);\n#include <opaque_fragment>'); };
-    const M = new THREE.InstancedMesh(this.leafG ||= this.leafGeo(), m, L.length), O = new THREE.Object3D(), c = new THREE.Color(); L.forEach(([x, y, z, s, k = 0, side, dx], i) => { O.position.set(x, y, z); if (side === undefined) O.rotation.set(rr(-1.2, .9), rr(-1.3, 1.3), rr(-2.4, 2.4)); else O.rotation.set(rr(-.5, .5), rr(-.6, .6), -Math.sign(dx) * (1.75 + side * rr(.55, 1.0))); O.scale.setScalar(s); O.updateMatrix(); M.setMatrixAt(i, O.matrix); const v = rr(.7, 1.15), t = noise(x * .12 + 4, y * .12); M.setColorAt(i, k === 3 ? c.setRGB(.74 * v, .84 * v, .92 * v) : k === 2 ? c.setRGB(.44 * v, .72 * v, .20 * v) : k === 1 ? c.setRGB(.10 * v, .20 * v, .10 * v) : c.setRGB((.17 + t * .36) * v, (.36 + t * .16) * v, .11 * v)); }); M.castShadow = M.receiveShadow = true; (parent || this.root).add(M); return M;
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), U = this.U; m.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uG = U.g; s.vertexShader = 'uniform float uT,uG;varying float vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 q0=instanceMatrix*vec4(0.,0.,0.,1.);float k=position.y*(sin(uT*1.7+q0.x*.9+q0.y*.7)*.10+sin(uT*4.3+q0.x*3.)*.04*(1.+uG*5.)+uG*.3);transformed.x+=k;transformed.z+=k*.5;vL=position.y;'); s.fragmentShader = 'varying float vL;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*${this.L.snow ? 'vec3(.16,.20,.26)' : 'vec3(.34,.36,.10)'}*(.35+vL*.8);\n#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'leaf' + (this.L.snow || 0); const M = new THREE.InstancedMesh(this.leafG ||= this.leafGeo(), m, L.length), O = new THREE.Object3D(), c = new THREE.Color(); L.forEach(([x, y, z, s, k = 0, side, dx], i) => { O.position.set(x, y, z); if (side === undefined) O.rotation.set(rr(-1.2, .9), rr(-1.3, 1.3), rr(-2.4, 2.4)); else O.rotation.set(rr(-.5, .5), rr(-.6, .6), -Math.sign(dx) * (1.75 + side * rr(.55, 1.0))); O.scale.setScalar(s); O.updateMatrix(); M.setMatrixAt(i, O.matrix); const v = rr(.7, 1.15), t = noise(x * .12 + 4, y * .12); M.setColorAt(i, this.L.snow ? (k === 1 ? c.setRGB(.30 * v, .42 * v, .56 * v) : k === 4 ? c.setRGB(.62 * v, .40 * v, .22 * v) : c.setRGB((.62 + t * .2) * v, (.76 + t * .1) * v, .90 * v)) : k === 3 ? c.setRGB(.74 * v, .84 * v, .92 * v) : k === 2 ? c.setRGB(.44 * v, .72 * v, .20 * v) : k === 1 ? c.setRGB(.10 * v, .20 * v, .10 * v) : c.setRGB((.17 + t * .36) * v, (.36 + t * .16) * v, .11 * v)); }); M.castShadow = M.receiveShadow = true; (parent || this.root).add(M); return M;
   }
   /** 頭巾をかぶった、顔の見えない人影。歩く4コマと、座る1コマ */
   shadeTex() {
@@ -417,17 +423,18 @@ export class View {
   twigs(Tw) { const M = new THREE.InstancedMesh(new THREE.CylinderGeometry(.8, 1, 1, 5), new THREE.MeshLambertMaterial({ color: 0x4a3520 }), Tw.length), O = new THREE.Object3D(), Y = new V3(0, 1, 0), d = new V3(); Tw.forEach(([a, b, c, e, f, g, t], i) => { d.set(e - a, f - b, g - c); const l = d.length(); O.position.set((a + e) / 2, (b + f) / 2, (c + g) / 2); O.quaternion.setFromUnitVectors(Y, d.normalize()); O.scale.set(t, l * 1.06, t); O.updateMatrix(); M.setMatrixAt(i, O.matrix); }); M.castShadow = true; return this.add(M); }
   /** 場所ごとの区切りに分ける。画面の外の区切りは描かれない */
   tiles(L) { const m = new Map(); for (const q of L) { const k = Math.floor(q[0] / 18) + ',' + Math.floor(q[1] / 14); (m.get(k) || m.set(k, []).get(k)).push(q); } return [...m.values()]; }
-  crown() {
-    const W = this.w, T = W.c.terrain, solid = T.ledges.filter(l => !l.past && !l.now && !l.gate); this.knots = []; this.plates = []; this.iceM.side = THREE.DoubleSide; this.sailM = this.sailMesh(); this.sailM.visible = false; this.mkPuffs(); this.leafG = null; const Lf = [], Tw = [];
+  /** 樹冠の土台。幹、歩ける枝、葉、奥の枝、雲海（第7・8層で共通） */
+  boughs(solid) {
+    const X = this.L.trunkX ?? 30, dn = this.L.snow ? .5 : 1, Lf = [], Tw = []; this.leafG = null;
     // 幹
-    { const g = new THREE.CylinderGeometry(11.6, 16.4, 190, 80, 90, true, -Math.PI * .56, Math.PI * 1.12), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const an = Math.atan2(v.x, v.z), k = 1 + (Math.abs(Math.sin(an * 9 + noise(an * 4, v.y * .04) * 4)) - .6) * .10 + (fbm(an * 6 + 9, v.y * .07) - .5) * .16; p.setXYZ(i, v.x * k, v.y, v.z * k); } g.computeVertexNormals(); const M = this.rockMat(this.L, false, 1); M.color.setRGB(.66, .63, .62); M.side = THREE.DoubleSide; const m = this.mesh(g, M, 30, 48, -20); m.castShadow = false; }
+    { const g = new THREE.CylinderGeometry(11.6, 16.4, 190, 80, 90, true, -Math.PI * .56, Math.PI * 1.12), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const an = Math.atan2(v.x, v.z), k = 1 + (Math.abs(Math.sin(an * 9 + noise(an * 4, v.y * .04) * 4)) - .6) * .10 + (fbm(an * 6 + 9, v.y * .07) - .5) * .16; p.setXYZ(i, v.x * k, v.y, v.z * k); } g.computeVertexNormals(); const M = this.rockMat(this.L, false, 1); M.color.setRGB(.66, .63, .62); M.side = THREE.DoubleSide; const m = this.mesh(g, M, X, 48, -20); m.castShadow = false; }
     // 歩ける枝と、幹へつながる付け根
     solid.forEach((l, i) => {
-      const c = (l.x0 + l.x1) / 2, right = c > 30, t = 1.05 + (l.x1 - l.x0) * .035, near = [.95, .45]; this.walkRoot(l.x0, l.x1, l.y, t, right ? near : [.45, .95]);
-      const bx = right ? l.x0 - 7.2 : l.x1 + 7.2, s = right ? 1 : -1, tx = clamp(bx - s * 14, 20, 40); this.root3([[bx + s * 1.2, l.y - 2.6, -8.6], [bx - s * 1.6, l.y - 3.8, -11], [lerp(bx, tx, .55), l.y - 6.5, -13.5], [tx, l.y - 11, -13]], t * 1.15, 1.6, 46);
+      const c = (l.x0 + l.x1) / 2, right = c > X, t = 1.05 + (l.x1 - l.x0) * .035, near = [.95, .45]; this.walkRoot(l.x0, l.x1, l.y, t, right ? near : [.45, .95]);
+      const bx = right ? l.x0 - 7.2 : l.x1 + 7.2, s = right ? 1 : -1, tx = clamp(bx - s * 14, X - 10, X + 10); this.root3([[bx + s * 1.2, l.y - 2.6, -8.6], [bx - s * 1.6, l.y - 3.8, -11], [lerp(bx, tx, .55), l.y - 6.5, -13.5], [tx, l.y - 11, -13]], t * 1.15, 1.6, 46);
       // 葉：枝の奥と先、足もとの下
-      for (let k = 0; k < 15; k++) { const x = rr(l.x0 - 1, l.x1 + 1); this.spray(Lf, Tw, x, l.y - .3, -1.5, rnd() < .5 ? -1 : 1, rr(1.6, 3.4), rr(.7, 1), 0); }
-      for (let k = 0; k < 5; k++) { // 枝の奥から立ち上がる中枝。葉の小枝は、必ずこれに付ける
+      for (let k = 0; k < 15 * dn; k++) { const x = rr(l.x0 - 1, l.x1 + 1); this.spray(Lf, Tw, x, l.y - .3, -1.5, rnd() < .5 ? -1 : 1, rr(1.6, 3.4), rr(.7, 1), 0); }
+      for (let k = 0; k < (dn < 1 ? 4 : 5); k++) { // 枝の奥から立ち上がる中枝。葉の小枝は、必ずこれに付ける
         const d = rnd() < .5 ? 1 : -1; let x = lerp(l.x0 + .5, l.x1 - .5, (k + rr(.2, .8)) / 5), y = l.y - .7, z = -1.7, vx = d * rr(.15, .5), vy = 1; const n = 7, st = rr(.75, 1.15); for (let j = 0; j < n; j++) { const nx = x + vx * st, ny = y + vy * st, nz = z - rr(.35, .8); Tw.push([x, y, z, nx, ny, nz, .20 * (1.1 - j / n)]); x = nx; y = ny; z = nz; vx = clamp(vx + d * rr(.05, .3), -1.2, 1.2); vy = Math.max(.12, vy - rr(.05, .2)); if (j > 1) for (const q of [-1, 1]) this.spray(Lf, Tw, x, y, z, q * d, rr(1.6, 3.2), rr(.8, 1.25), z < -4 ? 1 : 0); }
         this.spray(Lf, Tw, x, y, z, d, 3, 1.2, 1); }
       for (let k = 0; k < 6; k++) this.spray(Lf, Tw, rr(l.x0, l.x1), l.y - 1.5, .7, rnd() < .5 ? -1 : 1, rr(1.2, 2.2), rr(.55, .85), 0);
@@ -435,10 +442,13 @@ export class View {
       for (let k = 0; k < 26; k++) Lf.push([rr(l.x0, l.x1), l.y - .08, rnd() < .7 ? rr(-1.9, -1.1) : rr(.95, 1.25), rr(.16, .4), 2]);
     });
     // 奥を渡る枝。どれも道に見えて、つながっていない
-    for (const [P, t, e] of [[[[44, 4, -15], [60, 10, -17], [82, 9, -16], [112, 17, -19]], 2.1, .3], [[[42, 30, -15], [62, 33, -18], [86, 45, -17], [116, 49, -20]], 2.3, .3], [[[42, 54, -14], [58, 60, -16], [78, 58, -17], [108, 69, -20]], 2.0, .25], [[[18, 26, -14], [4, 30, -15], [-10, 27, -15], [-30, 36, -18]], 2.0, .3], [[[18, 66, -13], [4, 73, -14], [-14, 72, -15], [-32, 82, -18]], 1.9, .3], [[[40, 82, -14], [56, 93, -15], [80, 104, -14], [104, 108, -18]], 2.0, .3], [[[20, 90, -14], [6, 98, -13], [-14, 101, -16]], 1.7, .3], [[[88, 45, -16], [90, 53, -14], [96, 60, -14], [97, 70, -15]], .9, .3]]) { this.root3(P, t, e, 60); const c = new THREE.CatmullRomCurve3(P.map(q => new V3(...q))); for (let k = 0; k < 34; k++) { const q = c.getPoint(rr(.15, 1)); this.spray(Lf, Tw, q.x, q.y + rr(-1, 1.6), q.z + rr(0, 2), rnd() < .5 ? -1 : 1, rr(3, 6), rr(1.3, 2.1), k % 3 ? 1 : 0); } }
-    for (const q of this.tiles(Lf)) this.leaves(q).computeBoundingSphere(); for (const q of this.tiles(Tw)) this.twigs(q).computeBoundingSphere(); this.hangMoss(solid); this.breathHoles(); this.shafts();
+    for (const [P, t, e] of [[[[44, 4, -15], [60, 10, -17], [82, 9, -16], [112, 17, -19]], 2.1, .3], [[[42, 30, -15], [62, 33, -18], [86, 45, -17], [116, 49, -20]], 2.3, .3], [[[42, 54, -14], [58, 60, -16], [78, 58, -17], [108, 69, -20]], 2.0, .25], [[[18, 26, -14], [4, 30, -15], [-10, 27, -15], [-30, 36, -18]], 2.0, .3], [[[18, 66, -13], [4, 73, -14], [-14, 72, -15], [-32, 82, -18]], 1.9, .3], [[[40, 82, -14], [56, 93, -15], [80, 104, -14], [104, 108, -18]], 2.0, .3], [[[20, 90, -14], [6, 98, -13], [-14, 101, -16]], 1.7, .3], [[[88, 45, -16], [90, 53, -14], [96, 60, -14], [97, 70, -15]], .9, .3]]) { if (X !== 30) for (const q of P) q[0] = X + 30 - q[0]; this.root3(P, t, e, 60); const c = new THREE.CatmullRomCurve3(P.map(q => new V3(...q))); for (let k = 0; k < 34; k++) { const q = c.getPoint(rr(.15, 1)); this.spray(Lf, Tw, q.x, q.y + rr(-1, 1.6), q.z + rr(0, 2), rnd() < .5 ? -1 : 1, rr(3, 6), rr(1.3, 2.1), k % 3 ? 1 : 0); } }
+    for (const q of this.tiles(Lf)) this.leaves(q).computeBoundingSphere(); for (const q of this.tiles(Tw)) this.twigs(q).computeBoundingSphere(); if (!this.L.snow) this.hangMoss(solid); this.breathHoles(); this.shafts();
     // 雲海：見下ろす高さに、奥まで重なる
     this.sea = Array.from({ length: 34 }, (_, i) => { const far = i / 34, s = rr(20, 32), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.MeshBasicMaterial({ map: this.tex.cloud, transparent: true, depthWrite: false, fog: false, opacity: rr(.75, .98), color: new THREE.Color().setRGB(lerp(1.0, 1.42, far), lerp(1.12, 1.38, far), lerp(1.28, 1.30, far)), side: THREE.DoubleSide })); o.position.set(rr(-50, 150), 0, lerp(-44, -22, i / 34)); o.scale.set(s * (rnd() < .5 ? -1 : 1), s * .62, 1); o.renderOrder = -50 + i; o.userData = { y: lerp(-4.5, -9.5, i / 34) + rr(-1, 1), v: rr(.1, .35) }; this.add(o); return o; });
+  }
+  crown() {
+    const W = this.w, T = W.c.terrain, solid = T.ledges.filter(l => !l.past && !l.now && !l.gate); this.knots = []; this.plates = []; this.iceM.side = THREE.DoubleSide; this.sailM = this.sailMesh(); this.sailM.visible = false; this.mkPuffs(); this.boughs(solid);
     // 支点：上の枝から下がる、曲がった小枝の節
     for (const o of W.anchors) { this.knot(o); this.root3([[o.x + 3.4, o.y + 6.5, -8.5], [o.x + 1.6, o.y + 3.2, -4.4], [o.x + .2, o.y + .9, -1.7], [o.x - .9, o.y - .4, -1.5], [o.x - 1.6, o.y + .5, -2.4]], .62, .45, 40); }
     // 綱で吊り上げられた枝：リトが結ぶと下りる
@@ -470,12 +480,48 @@ export class View {
     this.sun.color.copy(C[0].set(L.sun.color)).lerp(C[1].set(0xc6dcff), m.k * .75); this.sun.intensity = L.sun.power * (1 - m.k * .22); this.hemi.color.copy(C[0].set(L.sky)).lerp(C[1].set(0xaec4e0), m.k);
     this.pastM[0].opacity = this.pastM[1].opacity = m.k * .94; this.pastE.opacity = m.k * (.42 + Math.sin(T * 2.4) * .08); for (const q of this.past) { q.v = clamp((q.v || 0) + (near(q.l) ? dt : -dt) * 4, 0, 1); q.g.visible = m.k > .02 && q.v > .02; q.g.position.y = -(1 - ss(0, .4, m.k)) * .25; }
     for (const q of this.young) { const k = near(q.l) * m.k; q.v = lerp(q.v ?? 0, k, Math.min(1, dt * 14)); q.g.scale.setScalar(Math.max(.04, 1 - ss(.05, 1, q.v))); }
-    for (const o of this.sea) { o.position.x += o.userData.v * dt; if (o.position.x > 160) o.position.x = -60; o.position.y = this.cy + o.userData.y; }
     const O = this._o ||= new THREE.Object3D(), foc = w.lensMan;
     for (const s of this.shades) { const D = Math.min(...s.tr.pts.map(q => Math.hypot(q[0] - foc.x, q[1] - foc.y))), a = m.k * clamp((22 - D) / 5, 0, 1), on = a > .01; s.dots.visible = on; s.ropes.forEach(r => { r.visible = on; r.material.opacity = a * .75; }); s.men.forEach(q => q.visible = on); if (!on) { s.u = 0; continue; }
       s.u += dt; const sit = s.tr.sit ? 2.6 : 0, tt = s.u % (s.P.length / 12 + sit + 1.6), i = (tt - sit) * 12; s.dots.material.opacity = a * .55; for (let j = 0; j < s.n; j++) { const q = s.P[j * 3], f = .5 + .5 * Math.sin(j * .55 - T * 4.2); O.position.set(q[0], q[1] + (q[2] ? .9 : .25), .25); O.rotation.set(0, 0, 0); O.scale.setScalar(.10 + f * f * .17); O.updateMatrix(); s.dots.setMatrixAt(j, O.matrix); } s.dots.instanceMatrix.needsUpdate = true;
       s.men.forEach((q, n) => { const k = clamp(i - n * 4.5, 0, s.P.length - 1), a0 = s.P[Math.floor(k)], a1 = s.P[Math.min(s.P.length - 1, Math.floor(k) + 1)], f = k % 1, still = i < 0; q.position.set(lerp(a0[0], a1[0], f), lerp(a0[1], a1[1], f) + 1.02 + (a0[2] ? .15 : 0), .2 - n * .03); q.scale.x = a0[3]; q.material.opacity = a * q.userData.o * (still && n ? 0 : 1) * clamp((s.P.length + 10 - i) / 10, 0, 1) * clamp(tt * 2, 0, 1); if (!n) s.t.offset.x = (still ? 4 : a0[2] ? 1 : Math.floor(i * .55) % 4) / 5; }); }
     const o = w.lensMan, g = this.glassM; g.visible = m.on && !this.shot; if (g.visible) { g.position.set(o.x + o.face * .55, o.y + 1.62 + Math.sin(T * 2) * .02, .28); g.rotation.z = -o.face * .12; g.scale.setScalar(.62); }
+  }
+  // ---------- 第8層：霜の樹冠 ----------
+  /** 氷柱をまとめて下げる。L: [x, y, z, 長さ] */
+  drips(L, mat, parent) { const g = new THREE.ConeGeometry(.1, 1, 6); g.rotateX(Math.PI); g.translate(0, -.5, 0); const m = new THREE.InstancedMesh(g, mat, L.length), O = new THREE.Object3D(); L.forEach(([x, y, z, h], i) => { O.position.set(x, y, z); O.rotation.set(rr(-.05, .05), rr(0, 6), rr(-.05, .05)); O.scale.set(.5 + h * .55, h, .5 + h * .55); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.castShadow = true; m.computeBoundingSphere(); (parent || this.root).add(m); return m; }
+  frostCrown() {
+    const W = this.w, T = W.c.terrain, solid = T.ledges.filter(l => !l.frail && !l.hold); this.knots = []; this.plates = []; this.iceM.side = THREE.DoubleSide; this.sailM = this.sailMesh(); this.sailM.visible = false; this.mkPuffs(); this.boughs(solid);
+    const ice = this.crystal = new THREE.MeshPhongMaterial({ color: 0xbfe0f6, emissive: 0x24425c, specular: 0xffffff, shininess: 90, transparent: true, opacity: .82, side: THREE.DoubleSide }), white = c => new THREE.MeshPhongMaterial({ color: c, emissive: 0x2c4258, specular: 0xdff0ff, shininess: 60 });
+    { const L = []; for (const l of solid) for (let i = 0; i < 34; i++) L.push([rr(l.x0, l.x1), l.y - rr(1.1, 1.6), rr(.2, 1.1), rr(.3, 1) * rr(.5, 2.2)]); for (let i = 0; i < 40; i++) L.push([rr(-4, 25), rr(-1.6, -.8), rr(1.75, 2.2), rr(.4, 1.8)]); this.drips(L, ice); }
+    // 霜の枝：細い白い枝。ひびが光り、折れると散る
+    this.frail = T.ledges.filter(l => l.frail).map((l, n) => { const c = (l.x0 + l.x1) / 2, w = l.x1 - l.x0, g = new THREE.Group(), up = this.root, m = white(0xe6f2fc); this.root = g; this.walkRoot(l.x0, l.x1, l.y, .34, [.12, .14]).material = m; this.root3([[c + rr(-1, 1), l.y - 2.6, -7], [c - .5, l.y - 1.5, -4], [c, l.y - .55, -1.4], [c, l.y - .3, -.2]], .3, .7, 24).material = m;
+      for (let i = 0; i < 5; i++) { const x = lerp(l.x0 + .4, l.x1 - .4, i / 4), s = i % 2 ? 1 : -1; this.root3([[x, l.y - .25, -.5], [x + s * .5, l.y + rr(.1, .4), -1.5], [x + s * rr(.8, 1.4), l.y + rr(.5, 1.5), -2.6]], .10, .4, 10).material = m; }
+      const L = []; for (let i = 0; i < 34; i++) L.push([rr(l.x0 - .2, l.x1 + .2), l.y + rr(-.2, .8), rr(-2.6, -.9), rr(.25, .5), 0]); this.leaves(L, g); const D = []; for (let i = 0; i < 16; i++) D.push([rr(l.x0, l.x1), l.y - .35, rr(-.2, .6), rr(.2, .9)]); this.drips(D, ice, g);
+      const K = new THREE.Group(); for (let i = 0; i < 9; i++) { const x = lerp(l.x0 + .3, l.x1 - .3, (i + .5) / 9), P = []; for (let k = 0; k < 5; k++) P.push(new V3(x + rr(-.28, .28), l.y + .03 - k * .13, .1 + k * .13)); const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 8, .028, 4), new THREE.MeshBasicMaterial({ color: 0x2f6fa8, transparent: true, opacity: 0, fog: false })); t.userData.at = (i * 5 % 9) / 9; K.add(t); } g.add(K);
+      if (l.slick) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, .07, 1.7), ice); q.position.set(c, l.y - .01, -.1); g.add(q); }
+      this.root = up; const pv = new THREE.Group(); g.position.set(-c, -l.y + .6, 1.5); pv.position.set(c, l.y - .6, -1.5); pv.add(g); this.add(pv); return { l, g: pv, K, m, s: 1 }; });
+    // 支える枝：待つ人の重さで持ち上がる。太い綱で、待つ所とつながる
+    const cord = new THREE.MeshLambertMaterial({ color: 0xd8c08a }), amber = new THREE.MeshLambertMaterial({ color: 0x9a7a52 }); this.bent = T.ledges.filter(l => l.hold).map(l => { const c = (l.x0 + l.x1) / 2, g = new THREE.Group(), up = this.root, s = W.c.seats.find(s => s.id === l.hold), d = c < (s.x0 + s.x1) / 2 ? -1 : 1; this.root = g; this.walkRoot(l.x0, l.x1, l.y, .52, [.14, .14]); this.root3([[c, l.y - 2.2, -7.5], [c, l.y - 1.4, -4], [c, l.y - .5, -1.2]], .48, .7, 22); for (const q of [-.8, 0, .8]) this.mesh(new THREE.TorusGeometry(.52, .07, 6, 16), cord, c + q, l.y - .42, -.1).rotation.y = Math.PI / 2; const L = []; for (let i = 0; i < 26; i++) L.push([rr(l.x0, l.x1), l.y + rr(-.3, .6), rr(-2.4, -1), rr(.3, .55), i % 4 ? 0 : 4]); this.leaves(L, g); this.root = up; const pv = new THREE.Group(); g.position.set(-c, -l.y, 6); pv.position.set(c, l.y, -6); pv.add(g); this.add(pv); return { l, g: pv, d }; });
+    this.seatsM = W.c.seats.map(s => { const c = (s.x0 + s.x1) / 2; const g = new THREE.Mesh(new THREE.PlaneGeometry(s.x1 - s.x0 + .8, 2.2), new THREE.MeshBasicMaterial({ map: this.dot(), color: 0xff9a2e, transparent: true, opacity: 0, depthWrite: false, fog: false })); g.rotation.x = -Math.PI / 2; g.position.set(c, s.y + .07, .2); g.renderOrder = 3; this.add(g); this.bm(c, s.y - .4, -1.15, c, s.y + 1.7, -1.15, .22, amber); for (let i = 0; i < 6; i++) this.mesh(new THREE.TorusGeometry(.18, .05, 6, 14), cord, c, s.y + .9 + i * .1, -1.15).rotation.x = Math.PI / 2; for (const q of this.bent.filter(q => q.l.hold === s.id)) { const m = this.wire([c, s.y + 1.5, -1.15], [(q.l.x0 + q.l.x1) / 2, q.l.y + .2, -1.6], .5, .05); m.material = cord; } return { s, g }; });
+    // 氷の幕
+    { const q = W.c.gates[0], g = this.curtain = new THREE.Group(), L = []; for (let i = 0; i < 46; i++) L.push([q.from + .5 + rr(-.5, .5), q.height + rr(-.6, .8), rr(-3, 1.8), rr(4.5, 9.4)]); this.drips(L, ice, g).scale.x = 1; for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(rr(.25, .5), rr(2, 5), 6), ice); o.position.set(q.from + .5 + rr(-.4, .4), 1.4, rr(-2.4, 1.5)); g.add(o); } this.add(g); g.visible = !W.open.has(q.id); this.root3([[q.from - 9, 12, -7], [q.from - 3, 10.4, -3.4], [q.from + .6, 9.6, -.8], [q.from + 5, 10.6, -3], [q.from + 11, 14, -8]], 1.15, .7, 50); }
+    // 支点。氷の下に隠れた岩の輪は、杭で見つかる
+    for (const o of W.anchors) { if (o.surface === 'ice') { this.rock(o.x, o.y + .5, -.7, .8, .9, .7, 23).material = ice; } this.root3([[o.x + 3.6, o.y + 6.5, -8.5], [o.x + 1.8, o.y + 3.4, -4.4], [o.x + .4, o.y + 1.2, -1.6], [o.x - .9, o.y + .5, -1.7], [o.x - 1.9, o.y + 1.2, -2.8]], .6, .4, 40); const D = []; for (let i = 0; i < 8; i++) D.push([o.x + rr(-1, 1), o.y + rr(.4, .9), rr(-1.8, -1), rr(.4, 1.4)]); this.drips(D, ice); }
+    // 散る氷のかけら
+    this.shard = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.16), ice, 60); this.shard.frustumCulled = false; this.shP = Array.from({ length: 60 }, () => ({ t: 9 })); this.shI = 0; this.add(this.shard);
+    { const r = W.records[0]; this.bm(r.x, r.y - .2, -.9, r.x, r.y + 1.5, -.9, .13); this.mesh(new THREE.BoxGeometry(1.2, .7, .07), this.wood, r.x + .05, r.y + 1.4, -.8).rotation.z = .06; const q = W.records[1], g = this.hollow = new THREE.Group(), up = this.root; this.root = g; this.rock(q.x, q.y + .7, -1.1, .6, .95, .4, 88); this.root = up; this.add(g); }
+    // 出口：幹に、色のついた繊維が巻きついている
+    { const e = W.exit; [0xc9704a, 0xc9a24a, 0x5a9a6a, 0x4a7ab8, 0x8a62b0].forEach((col, i) => { const P = []; for (let k = 0; k <= 10; k++) P.push([e.x + 2 + k * 1.3, e.y + 1 + k * .9 + Math.sin(k * .9 + i) * .7 + i * .35, -4.2 - Math.cos(k * .7 + i * .6) * .9]); this.root3(P, .26, .9, 50).material = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(.18) }); }); this.root3([[e.x + 1, e.y - 3, -6], [e.x + 8, e.y + 4, -5.6], [e.x + 14, e.y + 9, -6], [e.x + 22, e.y + 17, -8]], 1.9, .8, 40); }
+  }
+  /** 氷のかけらを散らす */
+  burst(x, y, w, h, n) { for (let i = 0; i < n; i++) { const s = this.shP[this.shI++ % 60]; Object.assign(s, { t: 0, x: x + rr(-w, w) / 2, y: y + rr(0, h), z: rr(-1.4, 1.2), vx: rr(-2, 2), vy: rr(-1, 3), r: rr(0, 6), k: rr(.5, 1.6) }); } }
+  frostDraw(dt) {
+    const w = this.w, T = this.time, O = this._o ||= new THREE.Object3D();
+    for (const q of this.frail) { const c = w.crack.get(q.l), off = c?.off > 0, v = c?.v || 0; if (off && !q.off) this.burst((q.l.x0 + q.l.x1) / 2, q.l.y - .4, q.l.x1 - q.l.x0, .6, 26); q.off = off; const to = off ? clamp(1 - c.off / 1.2, 0, 1) * .8 : 1; q.s = off ? to : Math.min(1, q.s + dt * 2); q.g.visible = q.s > .02; q.g.scale.setScalar(Math.max(.02, q.s)); q.g.rotation.z = v > .5 ? Math.sin(T * 46) * .008 * v : 0; q.g.position.y = q.l.y - .6 - (w.frailAt() === q.l ? .05 + v * .07 : 0) * 1; for (const t of q.K.children) t.material.opacity = clamp((v - t.userData.at * .85) * 5, 0, 1); }
+    for (const q of this.bent) { const k = ss(0, .75, w.held[q.l.hold] || 0); q.g.rotation.x = (1 - k) * .78; q.g.rotation.z = (1 - k) * q.d * .34; }
+    for (const { s, g } of this.seatsM) g.material.opacity = w.split === 1 ? .5 + (w.held[s.id] || 0) * .4 + Math.sin(T * 2.4) * .1 : (w.held[s.id] || 0) * .5;
+    if (this.curtain.visible && w.open.has(w.c.gates[0].id)) { this.curtain.visible = false; const q = w.c.gates[0]; this.burst(q.from + .5, .5, 1.4, 7, 60); }
+    this.shP.forEach((s, i) => { if (s.t < 1.4) { s.t += dt; s.vy -= 12 * dt; s.x += s.vx * dt; s.y += s.vy * dt; O.position.set(s.x, s.y, s.z); O.rotation.set(s.r + s.t * 5, s.r + s.t * 3, 0); O.scale.setScalar(s.k * (1 - s.t / 1.5)); } else { O.position.set(0, -99, 0); O.scale.setScalar(.001); } O.updateMatrix(); this.shard.setMatrixAt(i, O.matrix); }); this.shard.instanceMatrix.needsUpdate = true;
   }
   hollowDraw(dt) {
     const w = this.w, T = this.time, e = w.echo;
@@ -668,7 +714,7 @@ export class View {
     if (w.bridge) { const u = clamp((w.t - w.bridge.born) / .45, 0, 1), P = []; for (let i = 0; i <= 20; i++) { const q = w.bridgePoint(i / 20); let s = 0; if (p.mode === 'bridge') { const e = Math.abs(i / 20 - p.bt); s = Math.max(0, .35 - e) * .5; } P.push([q.x, q.y - s * 0 + Math.sin(T * 6 + i) * .05 * this.gs]); } this.setRope(this.ropes[n++], P, u); }
     if (w.cast) { const c = w.cast, u = Math.min(1, c.t), q = { x: lerp(ph.x, c.a.x, u), y: lerp(ph.y, c.a.y, u) + Math.sin(u * 3.14) * .8 }; this.setRope(this.ropes[n++], line(ph, q, Math.hypot(q.x - ph.x, q.y - ph.y) * 1.03)); }
     while (n < 6) this.setRope(this.ropes[n++], null);
-    this.echoDraw(dt); if (this.L.bark) this.corridorDraw(dt); if (this.columns) this.wallDraw(dt); if (this.slabs) this.hollowDraw(dt); if (this.past) this.crownDraw(dt); if (this.shot) this.drawCast(dt); else { this.drawMan(dt); if (this.w.c.split) this.drawOther(); } this.r.render(this.scene, this.cam);
+    this.echoDraw(dt); if (this.L.bark) this.corridorDraw(dt); if (this.columns) this.wallDraw(dt); if (this.slabs) this.hollowDraw(dt); if (this.sea) for (const o of this.sea) { o.position.x += o.userData.v * dt; if (o.position.x > 160) o.position.x = -60; o.position.y = this.cy + o.userData.y; } if (this.past) this.crownDraw(dt); if (this.frail) this.frostDraw(dt); if (this.shot) this.drawCast(dt); else { this.drawMan(dt); if (this.w.c.split) this.drawOther(); } this.r.render(this.scene, this.cam);
   }
   /** 遅い端末では、描く細かさを段階的に下げる */
   pace(ms) { this.slow = lerp(this.slow || ms, ms, .04); if (this.slow > 30 && this.scale > .55 && this.time > (this.nx || 3)) { this.scale -= .15; this.nx = this.time + 3; this.resize(this.W, this.H, this.dpr); } }

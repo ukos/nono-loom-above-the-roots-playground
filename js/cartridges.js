@@ -318,11 +318,64 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_08_frost_canopy', at: [18, 2] },
   },
+  loom_08_frost_canopy: {
+    layerId: 'loom_08_frost_canopy', part: 7, name: '第8層：霜の樹冠', baseMeters: 980, altitudeMeters: 1120, biome: 'frost',
+    party: { lead: 'nono', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    // 二手：その場で二組に分かれ、待つ人の重さで、相手の枝を支える
+    split: { at: [22.5, 16], high: ['yui'], low: ['rito', 'nono'], start: [92.5, 32], join: [72, 84.5, 44.5] },
+    relayLocks: [],
+    gates: [{ id: 'curtain', from: 15, to: 16, height: 9, ice: true }],
+    grid: { width: 28, height: 26 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [1.5, 24], facing: 'east' },
+    fallBack: 13,
+    // rest は、立ち止まったときの息の戻り方の倍率。上の層ほど遅い
+    thin: 1.4, rest: .6,
+    lights: [[51, 56, 9.5, 17, -10], [84, 88, 32, 39, 9], [76, 81, 44.5, 52, -9], [57, 62, 58, 66, 9], [66, 71, 74, 82, -8]],
+    // 待つ人が立つ所。立っている間だけ、同じ名前の hold の枝が持ち上がる
+    seats: [{ id: 'sC', x0: 90, x1: 95, y: 32 }, { id: 'sD', x0: 67, x1: 71.5, y: 37 }, { id: 'sE', x0: 82.5, x1: 87, y: 39.5 }, { id: 'sJ', x0: 72, x1: 77, y: 44.5 }],
+    terrain: {
+      span: [-6, 112],
+      floor: [[-6, 26, 0]],
+      // frail は霜の枝。動くとひびが入り、止まると結び直す。slick は滑る枝
+      ledges: [
+        { x0: 27.5, x1: 33.5, y: 2, frail: 1 }, { x0: 35, x1: 38.5, y: 4.5, frail: 1 }, { x0: 40, x1: 46, y: 7, frail: 1 },
+        { x0: 47.5, x1: 58, y: 9.5 }, { x0: 56, x1: 67, y: 24.5 },
+        { x0: 68.5, x1: 74.5, y: 27, frail: 1 }, { x0: 76, x1: 82, y: 29.5, frail: 1, slick: 1 },
+        { x0: 83.5, x1: 95, y: 32 },
+        { x0: 78.5, x1: 82, y: 34.5, hold: 'sC' }, { x0: 67, x1: 77, y: 37 },
+        { x0: 96.5, x1: 100, y: 34.5, hold: 'sD' }, { x0: 91.5, x1: 95, y: 37, hold: 'sD' }, { x0: 82.5, x1: 90, y: 39.5 },
+        { x0: 62, x1: 65.5, y: 39.5, hold: 'sE' }, { x0: 67, x1: 70.5, y: 42, hold: 'sE' }, { x0: 72, x1: 84.5, y: 44.5 },
+        { x0: 91.5, x1: 95, y: 42, hold: 'sJ' }, { x0: 86, x1: 90, y: 44.5, hold: 'sJ' },
+        { x0: 47, x1: 59.5, y: 45.5 },
+        { x0: 41.5, x1: 45.5, y: 48, frail: 1 }, { x0: 34, x1: 40, y: 50.5, frail: 1, slick: 1 }, { x0: 41.5, x1: 45.5, y: 53, frail: 1 }, { x0: 47, x1: 52, y: 55.5, frail: 1 },
+        { x0: 53.5, x1: 66, y: 58 }, { x0: 62, x1: 75, y: 74 }, { x0: 86, x1: 101, y: 88 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'anc_a', at: [13.7, 18.25], surface: 'hard_rock', permanent: true, hidden: true, land: [57.2, 24.5] },
+      { id: 'anc_i', at: [16.375, 10.25], surface: 'ice', permanent: false, holdSec: 9, needs: 'join' },
+      { id: 'anc_b', at: [15.2, 5.875], surface: 'hard_rock', permanent: true, hidden: true, land: [63.2, 74] },
+    ],
+    ropeGates: [{ id: 'gate_08', at: [3.5, 24], requiresMeters: 0, mode: 'echo', hint: '氷の幕の前で、杭を打つ' }],
+    windZones: [
+      { id: 'gust_01', bounds: [19, 20.25, 13, 17.5], dir: [-1, -0.1], periodSec: 6, strength: 0.42 },
+      { id: 'gust_02', bounds: [8.5, 12.25, 9.5, 12.5], dir: [-1, -0.1], periodSec: 6, phase: 2, strength: 0.42 },
+      { id: 'breath_01', bounds: [19, 20.25, 1.5, 6], dir: [0, -1], periodSec: 7, duty: .62, strength: 1, up: true },
+    ],
+    relicsAvailable: ['rainbow_rope', 'echo_piton', 'wind_sail', 'shadow_lens'], relicPickups: [],
+    records: [
+      { id: 'rec_08', at: [19.75, 12.875], kind: 'field_note', title: '霜結の測り', summary: '霜の付いた枝は、よく滑る。静かに荷を掛ければ、折れずにたわんで戻る。' },
+      { id: 'rec_08b', at: [14, 9.5], kind: 'folk_tale', title: '白い枝', summary: '白い枝は折れない。待つ者の重さだけを、支えてくれる。', hidden: true },
+    ],
+    exit: { toLayer: 'loom_09_knotted_trunk', at: [24, 2] },
+  },
 };
 export const CAST = {
-  rito: { name: 'リト', moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
-  yui: { name: 'ユイ', moveSpeed: 1.08, windResist: 0.95, castStability: 1.0, ropeBonusMeters: 2 },
-  nono: { name: 'nono', moveSpeed: 1.12, windResist: 1.6, castStability: 0.9, ropeBonusMeters: 0 },
+  rito: { name: 'リト', weight: 1.0, moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
+  yui: { name: 'ユイ', weight: 0.92, moveSpeed: 1.08, windResist: 0.95, castStability: 1.0, ropeBonusMeters: 2 },
+  nono: { name: 'nono', weight: 0.8, moveSpeed: 1.12, windResist: 1.6, castStability: 0.9, ropeBonusMeters: 0 },
 };
 /** 旧形式（protagonist だけ）も受け取れるようにそろえる */
 export function normalize(c) {
