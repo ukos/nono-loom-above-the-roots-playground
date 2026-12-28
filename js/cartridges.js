@@ -371,6 +371,65 @@ export const CARTRIDGES = {
     ],
     exit: { toLayer: 'loom_09_knotted_trunk', at: [24, 2] },
   },
+  loom_09_knotted_trunk: {
+    layerId: 'loom_09_knotted_trunk', part: 8, name: '第9層：結び目の幹', baseMeters: 1120, altitudeMeters: 1250, biome: 'knotted',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 28, height: 26 }, metersPerCell: 4,
+    ropeInHand: 120,
+    start: { pos: [1.5, 24], facing: 'east' },
+    fallBack: 13,
+    thin: 1.5, rest: .5,
+    // 幹がひと息つく秒数。膨らんだ時に結ぶと保ち、縮んだ時に結ぶと、次の息で弾ける
+    breathSec: 7,
+    // 切れた帯。a と b の間を自分の綱で継ぐと、同じ色の段がぜんぶ張る。cost は、その間あずける長さ。tails は、上の足場にある同じ帯の手繰り口（締める・ゆるめる）
+    bands: [
+      { id: 'red', name: '赤', cost: 28, a: [12, 0], b: [39, 5], tails: [[64.5, 40], [40, 50], [27.5, 65], [60, 75]] },
+      { id: 'gold', name: '金', cost: 39, a: [26, 30], b: [64.5, 30], tails: [[33, 65], [65, 75]] },
+      { id: 'blue', name: '青', cost: 54, a: [70, 40], b: [17.2, 50], tails: [[38, 65], [70, 75]] },
+    ],
+    // 大結び：ここで三色がそろうと、幹が根づき、綱が返ってくる
+    great: [56.5, 76, 75],
+    lights: [[31, 36, 15, 23, -9], [67, 72, 30, 38, 9], [35, 40, 50, 58, -9], [28.5, 32, 65, 73, 9], [66, 71, 75, 83, -8]],
+    terrain: {
+      span: [-6, 112],
+      floor: [[-6, 24, 0]],
+      // band は、その色の帯が張っている間だけ乗れる段。all は、幹が根づいてからの段
+      ledges: [
+        { x0: 25.5, x1: 29, y: 2.5 }, { x0: 30.5, x1: 42, y: 5 },
+        { x0: 43.5, x1: 47, y: 7.5, band: 'red' }, { x0: 48.5, x1: 52, y: 10, band: 'red' }, { x0: 43.5, x1: 47, y: 12.5, band: 'red' },
+        { x0: 30.5, x1: 42, y: 15 }, { x0: 24, x1: 42, y: 30 }, { x0: 56, x1: 76, y: 30 },
+        { x0: 77.5, x1: 81, y: 32.5, band: 'gold' }, { x0: 82.5, x1: 86, y: 35, band: 'gold' }, { x0: 77.5, x1: 81, y: 37.5, band: 'gold' },
+        { x0: 62, x1: 76, y: 40 },
+        { x0: 57, x1: 60.5, y: 42.5, band: 'gold' }, { x0: 52, x1: 55.5, y: 45, band: 'gold' }, { x0: 47, x1: 50.5, y: 47.5, band: 'gold' },
+        { x0: 32, x1: 45.5, y: 50 }, { x0: 6, x1: 18, y: 50 },
+        { x0: 19.5, x1: 23, y: 52.5, band: 'blue' }, { x0: 14.5, x1: 18, y: 55, band: 'blue' }, { x0: 9.5, x1: 13, y: 57.5, band: 'blue' }, { x0: 14.5, x1: 18, y: 60, band: 'blue' }, { x0: 19.5, x1: 23, y: 62.5, band: 'blue' },
+        { x0: 24.5, x1: 40, y: 65 },
+        { x0: 41.5, x1: 45, y: 67.5, band: 'red' }, { x0: 46.5, x1: 50, y: 70, band: 'gold' }, { x0: 51.5, x1: 55, y: 72.5, band: 'red' },
+        { x0: 56.5, x1: 76, y: 75 },
+        { x0: 77.5, x1: 81, y: 77.5, band: 'all' }, { x0: 82.5, x1: 86, y: 80, band: 'all' }, { x0: 77.5, x1: 81, y: 82.5, band: 'all' }, { x0: 82.5, x1: 86, y: 85, band: 'all' },
+        { x0: 87.5, x1: 101, y: 87.5 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    // この幹は、掛けた綱を手放すと返してくれる（permanent: false）。結んだ所だけが残る
+    anchors: [
+      { id: 'anc_01', at: [10.825, 16.875], surface: 'fibre', permanent: false, land: [40.8, 30] },
+      { id: 'anc_02', at: [12.25, 13.375], surface: 'fibre', permanent: false },
+      { id: 'anc_03', at: [6.25, 8.375], surface: 'fibre', permanent: false },
+    ],
+    ropeGates: [{ id: 'gate_09', at: [15, 5.25], requiresMeters: 121, mode: 'tie_all', hint: 'あと1m。長く引き出せる人がいる' }],
+    windZones: [
+      { id: 'gust_01', bounds: [10.5, 13.5, 13.5, 16.5], dir: [-1, -0.1], periodSec: 6, strength: 0.2 },
+      { id: 'gust_02', bounds: [4.5, 7, 8.5, 11.5], dir: [1, -0.1], periodSec: 6, phase: 3, strength: 0.2 },
+    ],
+    relicsAvailable: ['rainbow_rope', 'echo_piton', 'wind_sail', 'shadow_lens'], relicPickups: [],
+    records: [
+      { id: 'rec_09', at: [18.4, 16.5], kind: 'field_note', title: '幹周の繊維', summary: '幹を巻く繊維は、索道の綱、氷の溝の綱と同じ組み方。三つとも、手元の綱と同じ材でできている。' },
+      { id: 'rec_09b', at: [8.25, 20.25], kind: 'folk_tale', title: '天の根の結び', summary: '天の根は、縛るものではない。息の余りを残して、結んでおくもの。' },
+    ],
+    exit: { toLayer: 'loom_10_observatory', at: [24, 2.125] },
+  },
 };
 export const CAST = {
   rito: { name: 'リト', weight: 1.0, moveSpeed: 1.0, windResist: 1.0, castStability: 1.15, ropeBonusMeters: 0 },
