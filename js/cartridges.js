@@ -573,7 +573,48 @@ export const CARTRIDGES = {
       { id: 'rec_12c', at: [31, 11.5], kind: 'field_note', title: '野営の跡、三つめ', summary: '根は、下から来ていない。' },
       { id: 'rec_12d', at: [23.5, 7], kind: 'folk_tale', title: '野営の跡、四つめ', summary: '（字は無い。島をつなぐ線が、五本だけ引いてある）' },
     ],
-    exit: { toLayer: null, at: [1, 2.8] },
+    exit: { toLayer: 'loom_13_cloud_river', at: [1, 2.8] },
+  },
+  loom_13_cloud_river: {
+    layerId: 'loom_13_cloud_river', part: 9, name: '第13層：雲の川', baseMeters: 1600, altitudeMeters: 1700, biome: 'river',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 36, height: 22 }, metersPerCell: 4,
+    ropeInHand: 84,
+    start: { pos: [1, 18], facing: 'east' },
+    fallBack: 17, thin: 1.2, rest: .7,
+    // 雲の川。path は流れの道筋（島の上面の中央）、speed は秒速、count は流れている島の数。dry は、緑を返すまで流れない川
+    rivers: [
+      { id: 'r1', speed: 2.6, count: 5, path: [[21.4, -20], [21.4, -2.6], [22.4, -.6], [26, -.6], [55, -.6], [60.2, -.6], [61.6, -2.6], [61.7, -20]] },
+      { id: 'r2', speed: 3.2, count: 4, path: [[100, -20], [100, -2], [98.6, .2], [95, .2], [86, .2], [84, .2], [83.4, .2], [83.2, .2], [83.1, .1], [83, -2], [82.9, -20]] },
+      { id: 'r3', speed: 3.0, count: 5, path: [[99, 27], [99.2, 16.6], [100.6, 13.5], [105, 13.5], [122, 13.5], [127.4, 13.7], [129, 18], [129, 32], [127.6, 36], [123, 36], [113, 36], [109.4, 36], [108.4, 35.6], [107.9, 33], [107.9, 20]] },
+      { id: 'r4', speed: 2.8, count: 5, path: [[84.6, 15], [84.6, 32], [83.2, 34.6], [79, 34.6], [48, 34.6], [44, 34.4], [42.2, 31], [42, 16]] },
+      { id: 'r5', speed: 2.8, count: 6, w: 5.6, path: [[42.4, 62], [42.5, 47], [43.6, 44.2], [47, 44.2], [78, 44.2], [82.6, 44.6], [84, 48], [84, 64]] },
+      { id: 'r6', speed: 2.6, count: 5, dry: 1, path: [[10.4, 28], [10.4, 41], [9.4, 43.8], [5, 44], [-1.6, 44.6], [-3.4, 49], [-3.2, 57], [-1, 61.4], [4, 61.8], [9.4, 61.8], [11, 64], [11.2, 80]] },
+    ],
+    give: { id: 'green', name: '緑', at: [24, 44], cost: 18 },
+    terrain: {
+      span: [-16, 142],
+      floor: [[-16, 18, 0]],
+      ledges: [
+        { x0: 64.5, x1: 80, y: 0, t: 14 }, { x0: 104, x1: 122, y: 1.5, t: 15 }, { x0: 88, x1: 104.6, y: 36, t: 6 },
+        { x0: 14.2, x1: 38.6, y: 44, t: 9 }, { x0: 14.6, x1: 33, y: 62, t: 6 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    // 動かない支点は、ひとつも無い
+    anchors: [], traces: [],
+    ropeGates: [{ id: 'gate_13', at: [20, 18], requiresMeters: 0, mode: 'moor', hint: '島を結んで止め、流れに並べさせる' }],
+    windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    // on は、流れる島に載っている記録
+    records: [
+      { id: 'rec_13a', at: [18, 18], kind: 'field_note', title: '岸に刻まれた線', summary: '流れに沿って、短い線が並んでいる。五本ごとに、ひとつ長い。……島が通るのを、数えていた人がいる。' },
+      { id: 'rec_13b', at: [0, 0], on: 'r3_1', dx: -1.3, kind: 'field_note', title: '流れてきた、索道の金具', summary: '鉄の滑車と、支柱の頭。刻印は「麓・一号」。麓の観測跡にあったものと、同じ型。錆びていない。' },
+      { id: 'rec_13c', at: [24.5, 9], kind: 'field_note', title: '結び目の跡がある岩', summary: '岩の角が、綱で擦れて丸くなっている。跡は、いくつも重なっている。ひとりが通った数ではない。' },
+      { id: 'rec_13d', at: [7.4, 7], kind: 'folk_tale', title: '川の言い伝え', summary: '空の川に、源は無い。織る手が筬を打つたび、押された雲が流れる。手が止まれば、川も止まる。' },
+    ],
+    exit: { toLayer: null, at: [6.75, 2.5] },
   },
 };
 export const CAST = {
