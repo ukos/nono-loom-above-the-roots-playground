@@ -141,7 +141,7 @@ import { CAST, CARTRIDGES } from './js/cartridges.js';
 import { View } from './js/view.js';
 import { Progress, ORDER, FIRST2, FIRST3, gear } from './js/progress.js';
 import { OPENING, ENDING, ENDING2, ENDING3, PART2, PART3, VOICE, TALK } from './js/story.js';
-const VERSION = 'v0.25.0', $ = s => document.querySelector(s), root = $('#root');
+const VERSION = 'v0.26.0', $ = s => document.querySelector(s), root = $('#root');
 let W, H, w, view, state = 'load', ready = false; const held = {}, once = {};
 const store = new Progress((() => { try { return localStorage; } catch { return { getItem: () => null, setItem() { }, removeItem() { } }; } })());
 
@@ -531,7 +531,7 @@ function roll(steps, done, opening) {
   q = []; cur = null; $('#say').classList.remove('on'); $('#hud').classList.add('hide'); $('#title').classList.add('hide'); $('#black').style.opacity = 0; clearHeld(); state = 'scene';
   const S = $('#scene'); S.className = opening ? 'film' : ''; let i = -1, timer = 0;
   const end = () => { clearTimeout(timer); film = null; S.className = 'hide'; $('#sArt').className = ''; $('#sArt').textContent = ''; view.stage([], null, null); done(); };
-  const next = () => { clearTimeout(timer); if (++i >= steps.length) return end(); const s = steps[i]; const r = s.go?.(); const a = $('#sArt'); if (s.art && a.lastElementChild?.getAttribute('src') === 'assets/' + s.art) { /* 同じ絵が続くときは、そのまま見せる */ } else if (s.art) { const m = new Image(), old = [...a.children]; m.alt = ''; m.src = 'assets/' + s.art; m.style.setProperty('--p0', s.pan[0] + '%'); m.style.setProperty('--p1', s.pan[1] + '%'); a.append(m); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('on'))); setTimeout(() => old.forEach(o => o.remove()), 1000); } else if (r?.svg) a.innerHTML = r.svg; a.className = s.art || r?.svg ? 'on' : ''; $('#sBox b').textContent = s.who ? CAST[s.who].name : ''; $('#sBox span').textContent = s.t; film.who = s.who; if (opening) timer = setTimeout(next, 6200); };
+  const next = () => { clearTimeout(timer); if (++i >= steps.length) return end(); const s = steps[i]; const r = s.go?.(); const a = $('#sArt'); if (s.art && a.lastElementChild?.getAttribute('src') === 'assets/' + s.art) { /* 同じ絵が続くときは、そのまま見せる */ } else if (s.art) { const m = new Image(), old = [...a.children]; m.alt = ''; m.src = 'assets/' + s.art; m.style.setProperty('--p0', s.pan[0] + '%'); m.style.setProperty('--p1', s.pan[1] + '%'); if (s.pos) m.style.objectPosition = s.pos; a.append(m); requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('on'))); setTimeout(() => old.forEach(o => o.remove()), 1000); } else if (r?.svg) a.innerHTML = r.svg; a.className = s.art || r?.svg ? 'on' : ''; $('#sBox b').textContent = s.who ? CAST[s.who].name : ''; $('#sBox span').textContent = s.t; film.who = s.who; if (opening) timer = setTimeout(next, 6200); };
   film = { next, end }; next();
 }
 $('#scene').addEventListener('pointerdown', e => { e.preventDefault(); if (e.target.id === 'sSkip') film?.end(); else film?.next(); });
@@ -579,7 +579,7 @@ const seats = (a, z = [-.75, -1.0, -.75]) => [{ id: 'rito', x: 394.0, y: 24, ani
 function sitDown() { setTimeout(() => { if (state !== 'play' || !w.seated) return; view.stage(seats(['look', 'look', 'idle']), null, { x: 396, y: 25.3, z: 13.5 }); roll(TALK.loom_23_first_knot.map(([who, t]) => ({ who, t })), () => { view.shot = null; $('#hud').classList.remove('hide'); state = 'play'; w.lastBraid(); }); }, 700); }
 function finale3() {
   for (const o of ENDING3) if (o.art) new Image().src = 'assets/' + o.art; view.stage(seats(['idle', 'idle', 'gaze']), null, { x: 396, y: 25.3, z: 13.5 });
-  roll(TALK.knot_after.map(([who, t]) => ({ who, t })), () => roll(ENDING3.map(o => ({ t: o.t, art: o.art, pan: o.pan, go: o.art ? null : SETS[o.set] })), epilogue3, true));
+  roll(TALK.knot_after.map(([who, t]) => ({ who, t })), () => roll(ENDING3.map(o => ({ t: o.t, art: o.art, pan: o.pan, pos: o.pos, go: o.art && o.set !== 'knot5' ? null : SETS[o.set] })), epilogue3, true));
 }
 function epilogue3() {
   view.shot = null; state = 'play'; const all = Object.values(CARTRIDGES).filter(c => c.braid).flatMap(c => c.records), n = all.filter(r => w.found.includes(r.id)).length, d = el('div'); d.append(el('p', '足りない分は、自分たちの手で編んだ。'), el('p', '残りは、次の人が編む。')); d.style.cssText = 'font:500 20px/1.9 var(--mincho)';
