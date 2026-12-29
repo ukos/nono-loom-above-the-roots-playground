@@ -996,7 +996,52 @@ export const CARTRIDGES = {
       { id: 'rec_22c', at: [97.5, -40], kind: 'field_note', title: '締め方の違う三本の束', summary: '木の杭に、短い綱の束が三本。一本は固く、一本は等しい間隔で、一本はゆるく、結び目が歌うように並ぶ。……締めた手が、三つとも違う。三本とも、端は編みかけのまま残してある。' },
       { id: 'rec_22d', at: [148, -96], kind: 'folk_tale', title: '雲に跳んだ三人の話', summary: '滝の前に綱を張り、一人目が沈め、二人目が数え、三人目が「今」と言った。雲を抜けた時、下から見ていた鳥は、人が落ちてきたのだと思ったそうだ。' },
     ],
-    exit: { toLayer: null, at: [160, -96] },
+    exit: { toLayer: 'loom_23_first_knot', at: [160, -96] },
+  },
+  loom_23_first_knot: {
+    layerId: 'loom_23_first_knot', part: 12, name: '第23層：最初の結び目', baseMeters: 2080, altitudeMeters: 2120, peakY: 24, biome: 'firstknot',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 420, height: 60 }, metersPerCell: 1,
+    ropeInHand: 120, fallBack: 22,
+    start: { pos: [4, 0], facing: 'east' },
+    // 綱は15mずつの8つの部分でできている。order は、綱の先（支点や向こう岸に掛かる側）から手元へ。麻5・葉の繊維2・つる1
+    // 渡りの綱：角（via）には葉、霧（fogs）にはつるが当たっていないと、切れるか、すべる。支点に掛けるのは、いちばん先の部分
+    // fogs は霧の柱。b があるものは、a と b のあいだを行き来する。breath は、大穴の底からの息
+    knot: {
+      seg: 15, order: ['hemp', 'hemp', 'hemp', 'hemp', 'hemp', 'leaf', 'leaf', 'vine'], names: { hemp: '麻', leaf: '葉', vine: 'つる' },
+      climb: 4.4, sway: 26, speed: 4.6, wear: { rito: 1, yui: .92, nono: .8 }, lose: 0, slip: 34,
+      fogs: [{ a: 241.3, w: 9.4, y0: 6, y1: 34 }, { a: 316.4, w: 10, y0: -30, y1: 44 }, { a: 331.2, b: 346, w: 10, y0: -30, y1: 44, period: 19 }],
+      breath: { period: 12, dur: 2.7, warn: 1.3, x0: 268, x1: 381 },
+      seat: [396, 24], strokes: 12,
+    },
+    mist: { over: { rito: 4.8, yui: 4.1, nono: 3.7 }, charge: { rito: .75, yui: .85, nono: 1.0 }, beat: 1.9, rim: 999, sprays: [{ x0: 154, x1: 166.5, y0: 2, y1: 27 }], warms: [], clouds: [] },
+    braid: { bench: [20, 0], benches: [[20, 0], [139, 4], [257, 23]], each: 0, strokes: 6, fibre: '', bundles: [] },
+    terrain: {
+      span: [-20, 422],
+      floor: [[-20, 36, 0], [112, 129, 14], [129, 167, 4], [247, 268, 23], [380, 422, 24]],
+      ledges: [{ x0: 40, x1: 61, y: 12, t: 3 }, { x0: 167.6, x1: 187, y: 24, t: 3 }],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'k1', at: [38.6, -14.6], surface: 'hard_rock', permanent: false, over: 1, land: [41.6, 12] },
+      { id: 'k2', at: [165.6, -20], surface: 'hard_rock', permanent: false },
+      { id: 'q1a', at: [58, -13.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'q1b', via: [[78.5, 18]] },
+      { id: 'q1b', at: [114.8, -15.6], surface: 'timber_post', permanent: true, post: 1, land: [116.4, 14] },
+      { id: 'q2a', at: [184, -25.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'q2b', via: [[198, 28.6], [228, 27.6]] },
+      { id: 'q2b', at: [249.5, -24.6], surface: 'timber_post', permanent: true, post: 1, land: [251, 23] },
+      { id: 'q3a', at: [265.5, -24.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'q3b', via: [[287.7, 30], [360.5, 29.6]], need: 120, great: 1 },
+      { id: 'q3b', at: [382.5, -25.6], surface: 'timber_post', permanent: true, post: 1, land: [384.2, 24] },
+    ], traces: [],
+    ropeGates: [], windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_23a', at: [12, 0], kind: 'field_note', title: '黒い岩の書きつけ', summary: '「岩ノ角ニハ葉。霧ノ中ニハ蔓。張リ切ル所ニハ麻。」……その下に、小さく。「足リナイノデハナイ。並ベ方ダ。」' },
+      { id: 'rec_23b', at: [147, -4], kind: 'folk_tale', title: '底で息をするものの話', summary: '卓の上の大穴には、底が無い。底の代わりに、何かが眠っていて、日に何度も、長い息をする。綱を張る者は、その息が止むのを待つ。……聞こえる者が、ひとりいればいい。' },
+      { id: 'rec_23c', at: [260.5, -23], kind: 'field_note', title: '縁に残る溝', summary: '縁の岩に、綱の擦れた溝が三本。どれも、まっすぐ向こう岸を向いている。……戻ってきた溝は、一本も無い。' },
+      { id: 'rec_23d', at: [390, -24], kind: 'field_note', title: '石に刻んだ三つの印', summary: '線がひとつ、数がひとつ、丸がひとつ。その横の岩肌だけ、苔がていねいに削ってある。……まだ何も、刻まれていない。' },
+    ],
+    exit: { toLayer: null, at: [396, -24] },
   },
 };
 export const CAST = {
