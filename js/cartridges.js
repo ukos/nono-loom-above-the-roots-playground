@@ -943,7 +943,60 @@ export const CARTRIDGES = {
       { id: 'rec_21c', at: [61.25, 9.0], kind: 'field_note', title: '影の長さを刻んだ岩', summary: '岩の影の先に、一本ずつ線が刻んである。間隔は、だんだん広い。……線を引いた人、線の横に数を書いた人、余白に小さな丸を並べた人。字も道具も、三つとも別だ。' },
       { id: 'rec_21d', at: [101.0, 7.5], kind: 'folk_tale', title: '川を二度渡る話', summary: '川がひと回りする岩山では、影も岩山を回る。急ぐ者は影を追い越して、日に捕まる。影と歩いた者だけが、夜の岸に着いて、三つの火を一つに集めた。' },
     ],
-    exit: { toLayer: null, at: [106.0, 7.5] },
+    exit: { toLayer: 'loom_22_cloud_table', at: [106.0, 7.5] },
+  },
+  loom_22_cloud_table: {
+    layerId: 'loom_22_cloud_table', part: 12, name: '第22層：雲の卓の壁', baseMeters: 1180, altitudeMeters: 2080, peakY: 96, biome: 'cloudtable',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 180, height: 110 }, metersPerCell: 1,
+    ropeInHand: 105, fallBack: 15,
+    start: { pos: [4, 0], facing: 'east' },
+    // しぶき（sprays）の中では綱が濡れ、日で温まった岩（warms）の上では乾く。clouds は、壁の前を流れる雲の帯（動き方は第21層の光の柱と同じ）
+    // over は、いっぱいまでためて跳ねた時に、足が支点よりどれだけ高く届くか。charge は、ためきるまでの秒数。beat は、大きな綱がゆれる周期。rim は卓の縁の高さ
+    mist: {
+      over: { rito: 4.8, yui: 4.1, nono: 3.7 }, charge: { rito: .75, yui: .85, nono: 1.0 }, beat: 1.9, rim: 96,
+      sprays: [{ x0: 57, x1: 67, y0: 6, y1: 34 }, { x0: 100, x1: 131.5, y0: 8, y1: 90 }, { x0: 156, x1: 170, y0: 50, y1: 80 }],
+      warms: [{ x0: 77, x1: 84.5, y: 28.5 }, { x0: 141, x1: 148, y: 46 }],
+      clouds: [
+        { x0: 52, x1: 126, w: 23, period: 21, run: .96, y0: 36, y1: 48, yr: 42 },
+        { x0: 196, x1: 118, w: 24, period: 23, run: .96, y0: 80, y1: 94, yr: 88 },
+      ],
+    },
+    braid: { bench: [37, 0], benches: [[37, 0], [93.5, 40], [152, 46], [141, 73]], each: 5, strokes: 6, fibre: 'つる', bundles: [{ id: 'vine_a', at: [29, 0], label: '麓のつるの束' }, { id: 'vine_b', at: [110.5, 20], label: 'しぶきの棚のつるの束' }, { id: 'vine_c', at: [121.5, 31], label: '滝の中の岩のつるの束' }] },
+    terrain: {
+      span: [-20, 181],
+      floor: [[-20, 62, 0]],
+      ledges: [
+        { x0: 46.5, x1: 62, y: 13, t: 2.2 }, { x0: 69, x1: 84.5, y: 28.5, t: 2.2 }, { x0: 88.5, x1: 104, y: 40, t: 2.4 },
+        { x0: 105, x1: 113.5, y: 20, t: 2 }, { x0: 115.5, x1: 124.5, y: 31, t: 3 },
+        { x0: 137, x1: 158, y: 46, t: 2.4 }, { x0: 148.5, x1: 160, y: 58, t: 2.2 }, { x0: 131, x1: 150, y: 73, t: 2.4 },
+        { x0: 111, x1: 181, y: 96, t: 3 },
+      ],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'w1', at: [45.8, -15], surface: 'hard_rock', permanent: false, round: 1, land: [47.8, 13] },
+      { id: 'w2', at: [66, -27], surface: 'hard_rock', permanent: false },
+      { id: 'w3', at: [87.5, -42], surface: 'hard_rock', permanent: false, round: 1, land: [89.7, 40] },
+      { id: 'w4', at: [107.8, -45.5], surface: 'hard_rock', permanent: false },
+      { id: 'w5', at: [147.6, -60], surface: 'hard_rock', permanent: false, round: 1, land: [149.8, 58] },
+      { id: 'w6', at: [164.5, -70], surface: 'hard_rock', permanent: false },
+      { id: 'w7', at: [154, -88], surface: 'hard_rock', permanent: false },
+      { id: 'v1a', at: [102.4, -41.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'v1b', via: [], need: 113 },
+      { id: 'v1b', at: [138.4, -47.6], surface: 'timber_post', permanent: true, post: 1, land: [139.8, 46] },
+      { id: 'v2a', at: [133, -74.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'v2b', via: [], need: 118, sling: 1 },
+      { id: 'v2b', at: [99, -74.6], surface: 'timber_post', permanent: true, post: 1, land: [98, 73] },
+    ], traces: [],
+    ropeGates: [], windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_22a', at: [14, 0], kind: 'field_note', title: '麓の書きつけ', summary: '「濡レタラ、逆ラウナ。沈ンデ、跳ネヨ。」……その下に、つるの絵。編み目のあいだを、丸い雫が三つ落ちている。' },
+      { id: 'rec_22b', at: [73, -28.5], kind: 'field_note', title: '岩に寄せた三つの座', summary: '平たい石が三つ、壁に寄せてある。真ん中の石だけ、滝のほうを向いていない。……雲の流れるほうを、見ていたらしい。' },
+      { id: 'rec_22c', at: [97.5, -40], kind: 'field_note', title: '締め方の違う三本の束', summary: '木の杭に、短い綱の束が三本。一本は固く、一本は等しい間隔で、一本はゆるく、結び目が歌うように並ぶ。……締めた手が、三つとも違う。三本とも、端は編みかけのまま残してある。' },
+      { id: 'rec_22d', at: [148, -96], kind: 'folk_tale', title: '雲に跳んだ三人の話', summary: '滝の前に綱を張り、一人目が沈め、二人目が数え、三人目が「今」と言った。雲を抜けた時、下から見ていた鳥は、人が落ちてきたのだと思ったそうだ。' },
+    ],
+    exit: { toLayer: null, at: [160, -96] },
   },
 };
 export const CAST = {
