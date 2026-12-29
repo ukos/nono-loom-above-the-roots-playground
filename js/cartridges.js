@@ -853,7 +853,45 @@ export const CARTRIDGES = {
       { id: 'rec_19c', at: [52.55, 5.75], kind: 'field_note', title: '塔の頂の、綱の切れ端', summary: '麻の綱の傷んだ所へ、見たことのない白くて硬い筋を継いで編んである。……葉を裂いて採った繊維だ。この山には、こんな葉の草は生えていない。' },
       { id: 'rec_19d', at: [59.5, 14.25], kind: 'folk_tale', title: '鞍部の言い伝え', summary: '刃を渡った者は、南の乾いた谷へ下りた。日に灼けた赤い岩の国では、麻は長くもたない。葉を編む者だけが、谷を渡る。' },
     ],
-    exit: { toLayer: null, at: [64.5, 14.25] },
+    exit: { toLayer: 'loom_20_red_rim', at: [64.5, 14.25] },
+  },
+  loom_20_red_rim: {
+    layerId: 'loom_20_red_rim', part: 11, name: '第20層：赤い縁', baseMeters: 1980, altitudeMeters: 2120, peakY: 28, biome: 'redrim',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 100, height: 24 }, metersPerCell: 4,
+    ropeInHand: 75,
+    start: { pos: [1, 20], facing: 'east' },
+    // 岩の角。綱が角に当たる所が麻だと擦り切れる。葉の繊維を編み込んだ所なら切れない
+    // 綱は、向こう岸に結ぶ端から順に「先・中ほど・手元」の3つに分ける（いまの全長の三等分）。wear は、麻のまま角を一つ越える時の擦れ方。1で切れる
+    rim: { zones: ['tip', 'mid', 'hand'], names: { tip: '先', mid: '中ほど', hand: '手元' }, wear: { rito: 1.6, yui: 1.25, nono: .85 }, lose: 2.6, climb: 13, sway: 34, speed: 4.7 },
+    // 葉の繊維の束。編み台で、入れる場所を選んで編む。束が余っていなければ、ほどいて入れ直せる。麻の擦れは mend m ずつ編み直す
+    braid: { bench: [29, 0], benches: [[29, 0], [124.5, 18], [201, 14], [252.5, 28]], each: 5, strokes: 6, mend: .8, leaf: 1, fibre: '葉の繊維', bundles: [{ id: 'leaf_a', at: [20, 0], label: '枯れ葉の束' }, { id: 'leaf_b', at: [120, 18], label: '岩陰の葉の束' }, { id: 'leaf_c', at: [246.4, 28], label: '塔の上の葉の束' }] },
+    terrain: {
+      span: [-16, 402],
+      floor: [[-16, 42, 0], [76, 88, 3], [91, 94, 4], [97, 100, 5], [104, 114, 4], [114, 134, 18], [192, 208, 14], [222, 242, 14], [242, 262, 28], [343, 402, 24]],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'p1a', at: [9.85, 19.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'p1b', via: [[62, 1.9]] },
+      { id: 'p1b', at: [19.5, 18.85], surface: 'timber_post', permanent: true, post: 1, land: [79.6, 3] },
+      { id: 'k1', at: [28.2, 14.9], surface: 'hard_rock', permanent: false, over: 1, land: [115.6, 18] },
+      { id: 'p2a', at: [32.85, 15.1], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'p2b', via: [[134, 19.1], [160, 16.6]] },
+      { id: 'p2b', at: [48.6, 16.1], surface: 'timber_post', permanent: true, post: 1, land: [196, 14] },
+      { id: 's1', at: [53.75, 13.4], surface: 'hard_rock', permanent: false, over: 1 },
+      { id: 'k2', at: [60.2, 12.4], surface: 'hard_rock', permanent: false, over: 1, land: [243.6, 28] },
+      { id: 'p3a', at: [64.85, 12.6], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'p3b', via: [[262, 29.1], [291, 26.4], [310, 25.4]] },
+      { id: 'p3b', at: [86.45, 13.6], surface: 'timber_post', permanent: true, post: 1, land: [348.4, 24] },
+    ], traces: [],
+    ropeGates: [], windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_20a', at: [2.75, 20.0], kind: 'field_note', title: '縁の杭の文字', summary: '「谷ノ角ハ、刃ト同ジ。麻ヲ当テルナ、葉ヲ当テヨ。」……杭の根もとに、裂いたあとの葉の芯が、三つの山に分けて積んである。' },
+      { id: 'rec_20b', at: [29.4, 15.5], kind: 'field_note', title: '葉を裂いた石', summary: '平たい石に、溝が三本。葉をこすりつけて、繊維だけを残した跡だ。……溝の深さが、三本とも違う。力の強さの違う手が、並んで座っていた。' },
+      { id: 'rec_20c', at: [62.35, 13.0], kind: 'field_note', title: '結び目の残る杭', summary: '杭に、古い綱の結び目が残っている。右に締めた結びと、左に締めた結びが、入り混じっている。……一人の手なら、どちらかに揃うはずだ。' },
+      { id: 'rec_20d', at: [90.0, 14.0], kind: 'folk_tale', title: '谷の綱の言い伝え', summary: '葉の綱は、角には負けない。けれど、日には負ける。昼の谷を渡る者は、影の中に綱を掛け、日が当たる前に渡りきれ。' },
+    ],
+    exit: { toLayer: null, at: [95.0, 14.0] },
   },
 };
 export const CAST = {
