@@ -810,7 +810,50 @@ export const CARTRIDGES = {
       { id: 'rec_18c', at: [48.2, 13.25], kind: 'field_note', title: '三通りの足あと', summary: '崩れずに残った足場が、三列。石の大きさも、間の広さも、列ごとに違う。……一人の足では、こうは残らない。' },
       { id: 'rec_18d', at: [60, 10.25], kind: 'folk_tale', title: '峠の言い伝え', summary: '山は、葉を落としてから雪を待つ。身を軽くした者だけが、冬の刃を渡れる。' },
     ],
-    exit: { toLayer: null, at: [63.5, 10.25] },
+    exit: { toLayer: 'loom_19_winter_blade', at: [63.5, 10.25] },
+  },
+  loom_19_winter_blade: {
+    layerId: 'loom_19_winter_blade', part: 10, name: '第19層：冬の大刃', baseMeters: 1860, altitudeMeters: 2640, peakY: 57, biome: 'blade',
+    party: { lead: 'rito', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 66, height: 24 }, metersPerCell: 4,
+    ropeInHand: 75,
+    start: { pos: [1, 20], facing: 'east' },
+    // balance が空でも、仲間を残して離れて動ける（第14層と同じ仕組み）
+    balance: [],
+    // zones 風に飛ばされる刃の上、calm 風の来ない所、bollards 綱を回して止まれる岩、edges 綱が擦れる岩の角 [x, y, 1m動くごとに減る長さ]
+    blade: {
+      periodSec: 8, duty: .32, maxFall: 15,
+      zones: [[27, 52], [61, 83.6], [93, 117.9], [135, 153], [158, 166]],
+      calm: [[-16, 26.8], [52.4, 60.6], [84, 92.8], [118, 134.8], [153.2, 157.8], [166.2, 172.4], [182.8, 198], [219, 264]],
+      bollards: [{ id: 'b0', at: [23, 0] }, { id: 'b1', at: [56.5, 2] }, { id: 'b2', at: [87.6, 16] }, { id: 'b3', at: [121.4, 30] }, { id: 'b4', at: [131.4, 30] }, { id: 'b5', at: [155.4, 31] }, { id: 'b6', at: [169, 31] }, { id: 'b7', at: [186.2, 31] }, { id: 'b8', at: [202, 43] }, { id: 'b9', at: [208.6, 57] }],
+      edges: [[84, 16, .22], [118, 30, .22], [150, 30, .2]],
+    },
+    ladders: [{ id: 'l1', x: 117.2, y0: 17, y1: 30, gap: [22.2, 24.6] }],
+    abseil: { at: [212.4, 57], ring: 'abs', cost: 70 },
+    // 麻の束は無い。擦れた分だけを、編み直す（一手で mend m）
+    braid: { bench: [126.6, 30], benches: [[126.6, 30], [191, 31]], each: 0, strokes: 6, mend: .7, fibre: '麻', bundles: [] },
+    terrain: {
+      span: [-16, 272],
+      floor: [[-16, 38, 0], [38, 52, 1], [52, 60, 2], [84, 104, 16], [104, 118, 17], [118, 150, 30], [153, 172, 31], [183, 198, 31], [198, 206, 43], [206, 214, 57], [214, 272, 23]],
+      ledges: [], ramps: [[60, 84, 2, 16]],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 's1', at: [44.4, 8.5], surface: 'hard_rock', permanent: false, rough: 1 },
+      { id: 'k1', at: [49.15, 8.6], surface: 'hard_rock', permanent: false, rough: 1, land: [199.4, 43] },
+      { id: 'k2', at: [51.15, 5.1], surface: 'hard_rock', permanent: false, rough: 1, land: [207.4, 57] },
+      { id: 'abs', at: [54.1, 5.4], surface: 'hard_rock', permanent: false, post: 1 },
+    ], traces: [],
+    ropeGates: [], windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_19a', at: [3, 20], kind: 'field_note', title: '峠の杭の文字', summary: '「一人ガ動ク間、二人ハ岩ニ綱ヲ回シテ止マレ。三人イッショニ動クナ。」……杭の根もとに、綱のこすれた跡が、ぐるりと残っている。' },
+      { id: 'rec_19b', at: [31.1, 12.5], kind: 'field_note', title: '岩陰の三つの環', summary: '岩に打った古い鉄の環が、三つ。高さが、少しずつ違う。……いちばん低い環だけ、角が丸く磨いてある。小さな手でも、切らないように。' },
+      { id: 'rec_19c', at: [52.55, 5.75], kind: 'field_note', title: '塔の頂の、綱の切れ端', summary: '麻の綱の傷んだ所へ、見たことのない白くて硬い筋を継いで編んである。……葉を裂いて採った繊維だ。この山には、こんな葉の草は生えていない。' },
+      { id: 'rec_19d', at: [59.5, 14.25], kind: 'folk_tale', title: '鞍部の言い伝え', summary: '刃を渡った者は、南の乾いた谷へ下りた。日に灼けた赤い岩の国では、麻は長くもたない。葉を編む者だけが、谷を渡る。' },
+    ],
+    exit: { toLayer: null, at: [64.5, 14.25] },
   },
 };
 export const CAST = {
