@@ -31,7 +31,7 @@ export class World {
     this.shed = c.shed ? { s: 0, k: 0, cd: 0 } : null;   // たて糸の上げ下げ：s 0か1、k 入れ替わりの具合 0〜1
     this.fix = new Set();   // 張ってあるガレ場の綱（第18層）
     this.got = new Set(); this.wound = 0; this.plait = null; this.calm = 0; this.glint = null; this.fillT = 0;   // got 拾った束、wound 編んだ手数、plait 編んでいる最中、calm 水面の静まり 0〜1、glint 水に映っている物 {o, x, y}
-    this.slots = { tip: 0, mid: 0, hand: 0 }; this.seen = new Set(); this.fray = 0; this.worn = 0; this.rubT = 0; this.belay = null; this.coming = null; this.sway19 = 0; this.saves = 0;   // worn 擦り減った長さ、belay 岩に綱を回して止まっている2人 {id, x, y, pts}、coming 呼ばれて渡ってくる途中、sway19 風によろめく度合い 0〜1（第19層）
+    this.slots = { tip: 0, mid: 0, hand: 0 }; this.seen = new Set(); this.fray = 0; this.worn = 0; this.rubT = 0; this.belay = null; this.coming = null; this.sway19 = 0; this.saves = 0; this.taut = 0; this.warm = false;   // worn 擦り減った長さ、belay 岩に綱を回して止まっている2人 {id, x, y, pts}、coming 呼ばれて渡ってくる途中、sway19 風によろめく度合い 0〜1（第19層）
     if (this.sets) this.settle();
   }
   // ---- 浮き島（第12層） ----
@@ -232,7 +232,33 @@ export class World {
     const w = this.spanPoint(b, p.bs, 1); p.hx = w.x; p.hy = w.y; p.x = w.x; p.y = w.y - HANG;
   }
   /** 綱の上の点。乗っている人の重みで、その間だけたわむ */
-  spanPoint(b, s, rider) { const S = b.S; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const f = clamp((s - S[i - 1]) / (S[i] - S[i - 1]), 0, 1), A = b.P[i - 1], B = b.P[i], L = S[i] - S[i - 1], u = p => p.mode === 'bridge' && p.bs > S[i - 1] && p.bs < S[i] ? clamp((p.bs - S[i - 1]) / L, .02, .98) : 0, r = u(this.p); let sag = 4 * .018 * L * f * (1 - f); if (r) sag += .045 * L * 4 * r * (1 - r) * (f < r ? f / r : (1 - f) / (1 - r)); return { x: A[0] + (B[0] - A[0]) * f, y: A[1] + (B[1] - A[1]) * f - sag }; }
+  spanPoint(b, s, rider) { const S = b.S; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const f = clamp((s - S[i - 1]) / (S[i] - S[i - 1]), 0, 1), A = b.P[i - 1], B = b.P[i], L = S[i] - S[i - 1], u = p => p.mode === 'bridge' && p.bs > S[i - 1] && p.bs < S[i] ? clamp((p.bs - S[i - 1]) / L, .02, .98) : 0, r = u(this.p); const tk = 1 - .72 * (this.taut || 0); let sag = 4 * .018 * L * f * (1 - f) * tk; if (r) sag += tk * .045 * L * 4 * r * (1 - r) * (f < r ? f / r : (1 - f) / (1 - r)); return { x: A[0] + (B[0] - A[0]) * f, y: A[1] + (B[1] - A[1]) * f - sag }; }
+  // ---- 影の渡し（第21層） ----
+  // 葉を編み込んだ綱は、日なたで縮み、日かげで伸びて戻る。
+  // 登り：日かげでは、たぐっても伸びて上がれない。日が綱に当たると縮んで、人を引き上げる。日なたの支点へは、縮んでいて届かない
+  // 渡り：日かげでは滑車が走り、日なたでは綱が締まって滑車が止まる。影と一緒に進むか、次の影を待つ
+  /** 光の柱・影の帯の、いまの場所と濃さ。n 本が、同じ間をあけて続く */
+  bandNow(q, k = 0, t = this.t) { const u = ((t + (q.phase || 0)) / q.period + k / (q.n || 1)) % 1 / q.run; return u >= 1 ? null : { c: q.x0 + (q.x1 - q.x0) * u ** (q.ease || 1), i: clamp(Math.min(u, 1 - u) / .05, 0, 1) }; }
+  covers(q, x, y, t) { if (y < q.y0 || y > q.y1) return false; for (let k = 0; k < (q.n || 1); k++) { const b = this.bandNow(q, k, t); if (b && b.i > .5 && Math.abs(x - b.c - (q.lean || 0) * (y - q.yr)) < q.w / 2) return true; } return false; }
+  /** その点に、日が当たっているか。回廊の中は光の柱だけ、外は影の帯のほか全部。日が沈んだ岸には当たらない */
+  litAt(x, y, t = this.t) { const q = this.c.sun; if (!q || x >= q.night) return false; return x < q.open ? q.beams.some(b => this.covers(b, x, y, t)) : !q.shades.some(b => this.covers(b, x, y, t)); }
+  /** 綱の半分近くが日なたにあるか */
+  ropeLit(a, h, t = this.t) { let n = 0; for (let i = 0; i < 6; i++) { const u = (i + .5) / 6; if (this.litAt(a.x + (h.x - a.x) * u, a.y + (h.y - a.y) * u, t)) n++; } return n >= 3; }
+  /** あと何秒で、日なたと日かげが入れ替わるか */
+  turnIn(at) { const now = at(this.t); for (let d = .25; d < 32; d += .25) if (at(this.t + d) !== now) return d; return 32; }
+  /** 綱を張れる杭の前が、日なたか */
+  sunPost(a) { return !!this.c.sun && this.litAt(a.x + 1, a.y); }
+  /** 地面で握っている綱に日が当たったら、そのまま持ち上がる */
+  sunPull(dt) { const p = this.p, r = this.tether; if (!this.c.sun) return; this.taut += ((p.mode === 'bridge' && this.litAt(p.hx, p.hy) ? 1 : 0) - this.taut) * Math.min(1, dt * 6); if (!r) { this.warm = false; return; } const lit = this.ropeLit(r.anchor, this.hand); if (lit && !this.warm) this.emit('warm21', { a: r.anchor }); if (!lit && this.warm && p.mode === 'swing') this.emit('cool21'); this.warm = lit; if (lit && p.mode === 'ground' && !this.act && r.anchor.y > p.y + 3) { this.startSwing(); r.base = r.len; p.vx = p.vy = 0; } }
+  /** 渡りの綱を、滑車で進む。日かげに入った瞬間は、綱がゆるむ勢いで滑り出せる */
+  ferry(dir, dt) {
+    const p = this.p, b = this.bridge, q = this.c.sun, lit = this.litAt(p.hx, p.hy); dir = p.lock ? 0 : Math.sign(dir); if (dir) p.face = dir;
+    if (p.wasLit && !lit) { p.loose = .7; this.emit('loose21'); } if (!p.wasLit && lit) this.emit('jam21'); p.wasLit = lit; p.loose = Math.max(0, (p.loose || 0) - dt);
+    p.grip = Math.min(100, p.grip - (p.lock ? -7 : 1.3 + (dir && !lit ? 1.5 : 0) + (dir && lit && this.who === 'rito' ? 2 : 0)) * dt); if (p.grip <= 0) { p.grip = 0; this.toAir(); p.vx = p.vy = 0; this.emit('slip'); return; }
+    const v = lit ? (this.who === 'rito' ? dir * 1.1 : 0) : dir * q.speed * this.k.moveSpeed ** .5, fast = !lit && p.vx * dir > Math.abs(v); p.vx += (v - p.vx) * Math.min(1, dt * (lit ? 9 : fast ? .9 : 5)); p.bs += p.vx * dt; p.walk += Math.abs(p.vx) * dt; p.at = null;
+    if (p.bs <= .5 || p.bs >= b.L - .5) { const e = p.bs > 1, l = e ? b.b.landAt : { x: b.a.x - .6, y: this.floorAt(b.a.x - .6) }; Object.assign(p, { x: l.x, y: l.y, vx: 0, vy: 0, mode: 'ground', loose: 0 }); this.act = { k: 'mantle', t: .35 }; this.emit('mantle'); if (e) this.emit('over21', { b }); return; }
+    const w = this.spanPoint(b, p.bs, 1); p.hx = w.x; p.hy = w.y; p.x = w.x; p.y = w.y - HANG;
+  }
   // ---- 冬の大刃（第19層） ----
   // 3人は一本の綱でつながっている。刃の上で風が吹くと、動いている人はよろめき、飛ばされる。
   // 2人が岩に綱を回して止まっていれば（belay）、落ちても綱が受け止める。止める人がいない3人いっしょの時は、立ち止まっていても飛ばされる。
@@ -498,7 +524,7 @@ export class World {
     const on = this.isles && this.aboard(); return this.anchors.filter(a => !a.post && this.here(a) && !(this.c.braid && a.landAt && p.y > a.landAt.y - .5) && !(a.shed !== undefined && this.out(a) < .6) && !(a.mate && (a.off || a.y < p.y + 3.4)) && !(a.isle && (this.sets ? a.isle === on || this.given || (a.y < p.y + 3.4 && (p.mode !== 'ground' || this.stuck(a.isle.S))) : this.rivers ? a.isle === on || this.shownIsle(a.isle) < 1 || (this.moored(a.isle) && a.y < p.y + 3) || (p.mode !== 'ground' && a.y < h.y - .5) : p.mode !== 'ground' || a.isle === on || this.given || this.moored(a.isle))) && !(a.below && a.y - p.y < a.below) && (!a.side || a.side === this.s) && !this.isHidden(a) && !this.shut(a) && !(a.team && (this.split !== 1 || a.team !== this.team)) && a.id !== this.tether?.anchor.id && !(a.tie && (p.mode !== 'ground' || !on || this.stuck(on.S))) && (a.isle || a.y > h.y - .5)).map(a => {
       const d = dist(h, a), old = this.left.find(r => r.anchor === a)?.len || 0, have = this.inHand + old + (this.tether && p.mode !== 'swing' ? this.tether.len : 0);
       const wet = this.wet(a), q = this.line, grow = q ? Math.max(0, dist({ x: q.b[q.e][0], y: q.b[q.e][1] + 1.6 }, { x: 2 * a.x - h.x, y: h.y }) - this.lineLen) : 0, all = d + (a.land ? 0 : grow);   // 端を運んでいる間は、向こう岸まで延びるぶんも要る
-      return { a, d, wet, ok: d <= REACH && all <= have && !wet, short: d <= REACH ? Math.max(0, all - have) : 0, vis: d <= REACH && !this.blocked(h, a) };
+      const sun = this.litAt(a.x, a.y); return { a, d, wet, sun, ok: d <= REACH && all <= have && !wet && !sun, short: d <= REACH ? Math.max(0, all - have) : 0, vis: d <= REACH && !this.blocked(h, a) };
     }).filter(t => t.vis && (t.d > 3.2 || t.a.landAt || t.a.flip));
   }
   target(ts = this.targets()) {
@@ -527,12 +553,12 @@ export class World {
     if (k === 'jump') {
       if (p.mode === 'ground') { const q = this.rivers && this.aboard(); p.vy = 8.3; p.mode = 'air'; if (q) { p.vx += q.vx; p.vy += q.vy; } p.vx += this.carry || 0; if (this.c.thin) p.breath = Math.max(0, p.breath - 3 * this.c.thin / this.k.windResist); this.emit('jump'); if (this.tether && this.hangs(this.tether.anchor)) this.startSwing(); }
       else if (p.mode === 'swing') { const v = { x: p.vx, y: p.vy }; this.toAir(); p.vx = v.x * 1.05; p.vy = v.y + 4; this.letGo(); this.emit('jump'); }
-      else if (p.mode === 'bridge') { if (this.c.rim) { if (p.at && !p.hop) { const d = p.bs < p.at.s ? 1 : -1; p.hop = { t: 0, a: p.bs, b: p.at.s + d * .82 }; p.at = null; this.emit('hop20'); } return; } this.toAir(); p.vx = 0; p.vy = 0; }
+      else if (p.mode === 'bridge') { if (this.c.sun) { if (p.loose > 0) { p.loose = 0; p.vx = p.face * 11; this.emit('kick21'); } return; } if (this.c.rim) { if (p.at && !p.hop) { const d = p.bs < p.at.s ? 1 : -1; p.hop = { t: 0, a: p.bs, b: p.at.s + d * .82 }; p.at = null; this.emit('hop20'); } return; } this.toAir(); p.vx = 0; p.vy = 0; }
       else if (this.canSail && (p.sail || p.grip > 4)) { p.sail = !p.sail; if (p.sail && this.lensMine) this.lower('hands'); this.emit(p.sail ? 'sail' : 'furl'); }
     } else if (k === 'rope') {
       if (this.c.ridge && p.mode === 'ground' && this.windAt(p.x, p.y).g > .35 && this.target()) { this.act = { k: 'look', t: .3 }; p.vx = 0; return this.emit('blown'); }   // 風の当たる側では、綱が流される
       const t = this.target(); if (!t) return this.tether && this.isles ? undefined : this.emit('say', { m: 'nothing' });
-      if (t.wet) return this.emit('sap', { a: t.a });
+      if (t.wet) return this.emit('sap', { a: t.a }); if (t.sun) return this.emit('sunny21', { a: t.a });
       if (!t.ok) return this.emit('short', { need: t.short, a: t.a });
       if (p.mode !== 'swing') this.letGo();   // ぶら下がっている間は、新しい支点に届くまで元の綱を握っている
       this.cast = { a: t.a, t: 0, dur: (.16 + t.d * .016) / this.k.castStability, from: this.hand }; if (p.mode === 'ground') p.face = Math.sign(t.a.x - p.x) || p.face; this.emit('cast');
@@ -541,9 +567,9 @@ export class World {
     else if (k === 'tie' || (k === 'bridge' && this.c.bands)) { this.tie();
     } else if (k === 'bridge') {
       const n = this.nearBridge();
-      if (n !== null) { if (this.c.ridge) { if (n) return this.emit('uphill'); this.setFlank(1); this.bridge.v = 1.5; } this.letGo(); p.mode = 'bridge'; p.bt = n ? .985 : .05; if (this.bridge.P) { p.bs = n ? this.bridge.L - 1.2 : 1.2; p.at = p.hop = null; } p.vx = p.vy = 0; p.face = n ? -1 : 1; this.emit('grab'); return; }
+      if (n !== null) { if (this.c.ridge) { if (n) return this.emit('uphill'); this.setFlank(1); this.bridge.v = 1.5; } this.letGo(); p.mode = 'bridge'; p.bt = n ? .985 : .05; if (this.bridge.P) { p.bs = n ? this.bridge.L - 1.2 : 1.2; p.at = p.hop = null; p.loose = 0; p.wasLit = this.litAt(this.bridge.P[0][0] + 1, this.bridge.P[0][1]); } p.vx = p.vy = 0; p.face = n ? -1 : 1; this.emit('grab'); return; }
       const s = this.bridgeSpot(); if (!s) return;
-      if (!s.ok) return this.emit('short', { need: s.need - this.inHand - (this.tether?.len || 0), gate: this.c.ropeGates[0] });
+      if (s.ok && this.sunPost(s.a)) return this.emit('sunny21', { post: 1 }); if (!s.ok) return this.emit('short', { need: s.need - this.inHand - (this.tether?.len || 0), gate: this.c.ropeGates[0] });
       this.tether = null; this.bridge = { a: s.a, b: s.b, len: s.need, born: this.t, ...(s.a.via ? { ...this.spanOf(s.a), corners: this.corners(s.a) } : {}) }; this.fray = 0; this.emit('bridge', { a: s.b });
     } else if (k === 'recall') {
       const r = this.recallable(); if (!r) return;
@@ -577,7 +603,7 @@ export class World {
   get carry() { return this.shed ? this.beltAt() * .7 : 0; }
   step(inp, dt) { const n = Math.max(1, Math.ceil(dt / (1 / 120))); for (let i = 0; i < n; i++) this.sub(inp, dt / n); }
   sub(inp, dt) {
-    const p = this.p; this.t += dt; this.ripple(dt); this.payout(dt); this.buffet(dt); this.mirror(dt); this.frosty(dt); this.weave(dt); this.minder(); this.still(dt); this.heddle(dt); this.crumble(dt); this.measure(); if (this.c.rim) this.rubT = Math.max(0, this.rubT - dt); this.drift(dt, inp.up && !inp.down && !this.act && !this.cast); if (this.given) this.givenT += dt; let ix = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); const iy = (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
+    const p = this.p; this.t += dt; this.ripple(dt); this.payout(dt); this.buffet(dt); this.mirror(dt); this.frosty(dt); this.weave(dt); this.minder(); this.still(dt); this.heddle(dt); this.crumble(dt); this.measure(); this.sunPull(dt); if (this.c.rim) this.rubT = Math.max(0, this.rubT - dt); this.drift(dt, inp.up && !inp.down && !this.act && !this.cast); if (this.given) this.givenT += dt; let ix = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); const iy = (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
     if (this.act && this.sync && !this.sync.n) p.x += (this.c.stands.at(-1).at[0] - 1.6 - p.x) * Math.min(1, dt * 5);   // 控えの脇へ一歩よける
     if (this.act) { this.act.t -= dt; if (this.act.t <= 0) this.act = null; return; } if (this.done) { p.vx = 0; return; } if (this.plait) { p.vx = 0; return this.weaveOn(ix, dt); }
     if (this.cast) { this.cast.t += dt / this.cast.dur; if (this.cast.t >= 1) { const a = this.cast.a; this.cast = null; this.letGo(); this.left = this.left.filter(r => r.anchor !== a || (r.moor && this.rivers)); this.tether = { anchor: a, len: dist(this.hand, a) }; this.sel = null; this.fray = 0; this.emit('hook', { a }); this.relay(a); if (p.mode === 'air' && this.hangs(a)) { const v = [p.vx, p.vy]; this.startSwing();[p.vx, p.vy] = v; } } }
@@ -595,7 +621,8 @@ export class World {
       p.walk += Math.abs(p.vx) * dt;
       if (this.tether) {
         const d = dist(this.hand, this.tether.anchor);
-        if (iy > 0 && (this.rivers || this.sets ? this.hangs(this.tether.anchor) : !this.movers().length && !this.tether.anchor.isle) && this.tether.anchor.y > p.y + 3) { p.hold = 0; this.startSwing(); p.vx = p.vy = 0; return; }
+        if (this.c.sun && iy > 0 && this.t - (this.upT ?? -9) > 4) { this.upT = this.t; this.emit('yield21'); }
+        if (iy > 0 && !this.c.sun && (this.rivers || this.sets ? this.hangs(this.tether.anchor) : !this.movers().length && !this.tether.anchor.isle) && this.tether.anchor.y > p.y + 3) { p.hold = 0; this.startSwing(); p.vx = p.vy = 0; return; }
         if (d > REACH + (this.rivers ? 2 : 0) || d - this.tether.len > this.inHand || this.blocked(this.hand, this.tether.anchor)) { this.letGo(); this.emit('letgo'); } else this.tether.len = Math.max(1, d, this.rivers ? this.tether.len : 0);
       } else if (iy > 0 && this.nearBridge() !== null) { this.press('bridge'); return; }
       const g = this.surf(p.x, p.y); if (this.isles && g !== p.y && Math.abs(g - p.y) < .3) p.y = g;   // 動く島との、わずかな段は歩いて越える
@@ -626,11 +653,12 @@ export class World {
   }
   swing(ix, iy, dt) {
     const p = this.p, r = this.tether, a = r.anchor, w = { ...this.windAt(p.hx, p.hy) }; if (this.c.ridge) w.x *= .3;
-    if (p.lock) { iy = 0; ix = 0; }
-    p.grip -= (p.lock ? .6 : 3.2 + (iy > 0 ? 4 : 0) + w.g * 5 / this.k.windResist) * dt; if (p.grip <= 0) { p.grip = 0; this.toAir(); this.letGo(); this.emit('slip'); return; }
+    let pull = 0; const sun = this.c.sun; if (sun) { if (p.lock) ix = 0; if (r.base === undefined) r.base = r.len; if (this.warm) { pull = sun.lift[this.who] + (iy > 0 ? 1 : 0); iy = 1; } else { if (iy > 0) { if (this.t - (this.upT ?? -9) > 4) { this.upT = this.t; this.emit('yield21'); } iy = 0; } if (iy < 0) r.base = Math.max(r.base, r.len); else if (r.len < r.base) r.len = Math.min(r.base, r.len + sun.slack * dt); } }
+    if (p.lock && !pull) { iy = 0; ix = 0; }
+    p.grip -= (pull ? -3 : p.lock ? .6 : sun ? 1.8 : 3.2 + (iy > 0 ? 4 : 0) + w.g * 5 / this.k.windResist) * dt; p.grip = Math.min(100, p.grip); if (p.grip <= 0) { p.grip = 0; this.toAir(); this.letGo(); this.emit('slip'); return; }
     if (a.surface === 'ice') { const m = this.holdMax(a), was = r.slip || 0; r.slip = was + dt / m; if (was < .5 && r.slip >= .5) this.emit('creak', { a }); if (r.slip >= 1) { const v = [p.vx, p.vy]; this.toAir(); [p.vx, p.vy] = v; this.tether = null; this.emit('iceslip', { a }); return; } }
     if (a.peel) { const was = r.slip || 0; r.slip = Math.max(0, was + (Math.abs(p.vx) > 2.4 ? (Math.abs(p.vx) - 2.2) * .42 : -.12) * dt); if (was < .5 && r.slip >= .5) this.emit('creak', { a }); if (r.slip >= 1) { const v = [p.vx, p.vy]; this.toAir(); [p.vx, p.vy] = v; this.tether = null; this.emit('peel', { a }); return; } }
-    if (iy > 0) r.len = Math.max(1, r.len - 3.2 * (p.winded ? .5 : 1) * dt); if (iy < 0 && r.len < (r.dbl ? 36 : REACH) && (r.dbl || this.inHand > .1)) r.len += 4.2 * dt; if (a.over && !this.slots.tip) { const q = this.c.rim, m = iy ? (iy > 0 ? 3.2 : 4.2) * dt / q.climb : 0; if (this.chafe(m + Math.hypot(p.vx, p.vy) * dt / q.sway, q.wear[this.who])) return; } if (a.rough) this.rub(a.rough * (Math.hypot(p.vx, p.vy) * .02 + (iy ? .11 : 0)) * dt * 3);
+    if (iy > 0) r.len = Math.max(1, r.len - (pull || 3.2 * (p.winded ? .5 : 1)) * dt); if (iy < 0 && r.len < (r.dbl ? 36 : REACH) && (r.dbl || this.inHand > .1)) r.len += 4.2 * dt; if (a.over && !this.slots.tip) { const q = this.c.rim, m = iy ? (iy > 0 ? 3.2 : 4.2) * dt / q.climb : 0; if (this.chafe(m + Math.hypot(p.vx, p.vy) * dt / q.sway, q.wear[this.who])) return; } if (a.rough) this.rub(a.rough * (Math.hypot(p.vx, p.vy) * .02 + (iy ? .11 : 0)) * dt * 3);
     const dx = p.hx - a.x, dy = p.hy - a.y, d = Math.hypot(dx, dy) || 1, tx = -dy / d, ty = dx / d;
     // 振る力は、綱に直角の向きへかける
     const push = ix * 5.5 * (d < 3 ? .4 : 1) * clamp((-dy / d - .25) * 2, 0, 1), wf = (p.lock ? .25 : 1) * 14 / this.k.windResist;
@@ -653,7 +681,7 @@ export class World {
     if (p.y < this.safe.y - (r.dbl ? 60 : 26) && this.floorSpan(p.x) < -99) this.drop();
   }
   cross(dir, dt) {
-    if (this.c.ridge?.slide) return this.glide(dir, dt); if (this.c.rim) return this.shuttle(dir, dt); const p = this.p, b = this.bridge, L = b.len, w = this.windAt(p.hx, p.hy); dir = p.lock ? 0 : Math.sign(dir); if (dir) p.face = dir;
+    if (this.c.ridge?.slide) return this.glide(dir, dt); if (this.c.rim) return this.shuttle(dir, dt); if (this.c.sun) return this.ferry(dir, dt); const p = this.p, b = this.bridge, L = b.len, w = this.windAt(p.hx, p.hy); dir = p.lock ? 0 : Math.sign(dir); if (dir) p.face = dir;
     p.grip -= (p.lock ? .6 : 2.6 + (dir ? 2.6 : 0) + w.g * 20 / this.k.windResist) * dt; if (p.grip <= 0) { p.grip = 0; this.toAir(); p.vx = p.vy = 0; this.emit('slip'); return; }
     const v = dir * (dir > 0 ? 3.1 : 3.8) * (1 - w.g * .75); p.bt += v * dt / L; p.walk += Math.abs(v) * dt; p.vx = v;
     if (p.bt <= .03 || p.bt >= .99) { const e = p.bt >= .5; const l = e ? b.b.landAt : { x: b.a.x + 1.4, y: this.floorAt(b.a.x + 1.4) }; p.x = l.x; p.y = l.y; p.vx = p.vy = 0; p.mode = 'ground'; this.act = { k: 'mantle', t: .35 }; this.emit('mantle'); return; }

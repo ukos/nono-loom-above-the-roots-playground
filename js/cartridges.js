@@ -891,7 +891,59 @@ export const CARTRIDGES = {
       { id: 'rec_20c', at: [62.35, 13.0], kind: 'field_note', title: '結び目の残る杭', summary: '杭に、古い綱の結び目が残っている。右に締めた結びと、左に締めた結びが、入り混じっている。……一人の手なら、どちらかに揃うはずだ。' },
       { id: 'rec_20d', at: [90.0, 14.0], kind: 'folk_tale', title: '谷の綱の言い伝え', summary: '葉の綱は、角には負けない。けれど、日には負ける。昼の谷を渡る者は、影の中に綱を掛け、日が当たる前に渡りきれ。' },
     ],
-    exit: { toLayer: null, at: [95.0, 14.0] },
+    exit: { toLayer: 'loom_21_shadow_ferry', at: [95.0, 14.0] },
+  },
+  loom_21_shadow_ferry: {
+    layerId: 'loom_21_shadow_ferry', part: 11, name: '第21層：影の渡し', baseMeters: 1420, altitudeMeters: 1660, peakY: 57, biome: 'shadowferry',
+    party: { lead: 'yui', available: ['rito', 'yui', 'nono'], allowMidLayerSwitch: true },
+    relayLocks: [],
+    grid: { width: 110, height: 24 }, metersPerCell: 4,
+    ropeInHand: 90,
+    start: { pos: [1, 20], facing: 'east' },
+    // 日なたと日かげ。open より手前は岩の回廊で、光の柱（beams）の中だけが日なた。先は夕方の谷で、影の帯（shades）の中だけが日かげ。night から先は、もう日が沈んでいる
+    // 光と影は x0 から x1 へ、period 秒のうち run の割合をかけて動く。w は幅、lean は傾き、n は続く本数、ease は速くなり方。lift は、縮む綱が人を引き上げる速さ
+    sun: {
+      open: 104, night: 384, lift: { rito: 2.4, yui: 2.8, nono: 3.3 }, slack: .9, speed: 4.7,
+      beams: [
+        { x0: 15, x1: 33, w: 8, period: 15, run: .86, y0: -3, y1: 23, yr: 8, lean: .14 },
+        { x0: 41, x1: 72, w: 8.4, period: 22, run: .90, y0: 6, y1: 41, yr: 22, lean: .14 },
+        { x0: 97, x1: 77, w: 8.4, period: 16, run: .86, y0: 26, y1: 62, yr: 40, lean: -.14 },
+      ],
+      shades: [
+        { x0: 104, x1: 240, w: 23, period: 34, run: .90, n: 2, ease: 1.25, y0: -99, y1: 99, yr: 45 },
+        { x0: 240, x1: 282, w: 11, period: 17, run: .86, y0: -99, y1: 99, yr: 45 },
+        { x0: 414, x1: 278, w: 25, period: 29, run: .94, n: 4, y0: -99, y1: 99, yr: 45 },
+      ],
+    },
+    braid: { bench: [112, 47], benches: [[112, 47], [277, 57]], each: 5, strokes: 6, fibre: '葉の繊維', bundles: [{ id: 'leaf_d', at: [33, 11], label: '流れ着いた葉の束' }, { id: 'leaf_e', at: [78, 38], label: '岩棚の葉の束' }, { id: 'leaf_f', at: [270, 57], label: '岩山の葉の束' }] },
+    terrain: {
+      span: [-16, 444],
+      floor: [[-16, 26, 0], [26, 44, 11], [66, 90, 27], [90, 128, 47], [218, 262, 44], [262, 292, 57], [386, 444, 50]],
+      ledges: [{ x0: 75, x1: 82.5, y: 38, t: 1.6 }],
+      chasm: -34, backdrop: [],
+    },
+    anchors: [
+      { id: 'c1', at: [6.2, 16.65], surface: 'hard_rock', permanent: false, land: [27.6, 11] },
+      { id: 'c2', at: [12.125, 14.5], surface: 'hard_rock', permanent: false },
+      { id: 'c3', at: [14.0, 12.5], surface: 'hard_rock', permanent: false },
+      { id: 'c4', at: [16.2, 12.65], surface: 'hard_rock', permanent: false, land: [67.6, 27] },
+      { id: 'c5', at: [21.5, 9.0], surface: 'hard_rock', permanent: false },
+      { id: 'c6', at: [22.2, 7.65], surface: 'hard_rock', permanent: false, land: [91.6, 47] },
+      { id: 'q1a', at: [31.25, 7.85], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'q1b', via: [] },
+      { id: 'q1b', at: [55.0, 8.6], surface: 'timber_post', permanent: true, post: 1, land: [221.6, 44] },
+      { id: 'c7', at: [65.2, 5.15], surface: 'hard_rock', permanent: false, land: [263.6, 57] },
+      { id: 'q2a', at: [72.0, 5.35], surface: 'timber_post', permanent: true, post: 1, bridgeTo: 'q2b', via: [] },
+      { id: 'q2b', at: [96.975, 7.1], surface: 'timber_post', permanent: true, post: 1, land: [389.6, 50] },
+    ], traces: [],
+    ropeGates: [], windZones: [],
+    relicsAvailable: ['rainbow_rope'], relicPickups: [],
+    records: [
+      { id: 'rec_21a', at: [2.75, 20.0], kind: 'field_note', title: '回廊の入口の文字', summary: '「影ノウチニ掛ケ、日ニ引カセヨ。」……岩の、日の当たらない側にだけ書いてある。書いた人も、涼しい所で休んでいたらしい。' },
+      { id: 'rec_21b', at: [17.75, 13.25], kind: 'field_note', title: '高さの違う掛け跡', summary: '岩の割れ目に、荷を掛けた木の釘が三本。高さが、三つとも違う。……背の高さの違う人が、同じ所で足を止めている。' },
+      { id: 'rec_21c', at: [61.25, 9.0], kind: 'field_note', title: '影の長さを刻んだ岩', summary: '岩の影の先に、一本ずつ線が刻んである。間隔は、だんだん広い。……線を引いた人、線の横に数を書いた人、余白に小さな丸を並べた人。字も道具も、三つとも別だ。' },
+      { id: 'rec_21d', at: [101.0, 7.5], kind: 'folk_tale', title: '川を二度渡る話', summary: '川がひと回りする岩山では、影も岩山を回る。急ぐ者は影を追い越して、日に捕まる。影と歩いた者だけが、夜の岸に着いて、三つの火を一つに集めた。' },
+    ],
+    exit: { toLayer: null, at: [106.0, 7.5] },
   },
 };
 export const CAST = {
